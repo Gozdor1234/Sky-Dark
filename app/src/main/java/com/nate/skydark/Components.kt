@@ -1,5 +1,10 @@
 package com.nate.skydark
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -271,6 +276,14 @@ fun RangeBar(low: Double, high: Double, weekLow: Double, weekHigh: Double, units
 @Composable
 fun Panel(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
+    // Over the live weather background: a frosted, see-through card with its own text colors.
+    LocalFrost.current?.let { frost ->
+        Column(
+            modifier.fillMaxWidth().clip(shape).background(frost.card).border(1.dp, frost.border, shape).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) { FrostCardColors(frost) { content() } }
+        return
+    }
     val surface = if (LocalModern.current) {
         // Raised glass panel with soft shadows (Modern style)
         Modifier.neuRaised(modernPalette, 18.dp).clip(shape)
@@ -343,6 +356,46 @@ fun MiniTempTimeline(points: List<Pair<String, Double>>, units: Units, modifier:
                             Text(deg(v), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, color = cs.onSurface)
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+/** Next 24 hours as a sideways-scrolling row of hour cards: time, icon, the chosen measure, and chance of precipitation. */
+@Composable
+fun HourStrip(hours: List<Hour>, zone: ZoneId, units: Units, metric: Metric) {
+    val cs = MaterialTheme.colorScheme
+    val pill = LocalFrost.current?.pill ?: cs.onSurface.copy(alpha = 0.06f)
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        itemsIndexed(hours) { i, h ->
+            Column(
+                Modifier.width(62.dp).clip(RoundedCornerShape(31.dp)).background(pill).padding(vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(if (i == 0) "Now" else hourLabel(h.time, zone), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = cs.onSurfaceVariant)
+                WeatherIcon(h.icon, Modifier.size(28.dp), bg = Color.Transparent)
+                Text(metric.format(metric.value(h), units), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Canvas(Modifier.size(width = 7.dp, height = 10.dp)) {
+                        val w = size.width
+                        val drop = Path().apply {
+                            moveTo(w / 2f, 0f)
+                            cubicTo(w * 0.9f, size.height * 0.45f, w, size.height * 0.6f, w, size.height * 0.68f)
+                            cubicTo(w, size.height * 0.9f, w * 0.78f, size.height, w / 2f, size.height)
+                            cubicTo(w * 0.22f, size.height, 0f, size.height * 0.9f, 0f, size.height * 0.68f)
+                            cubicTo(0f, size.height * 0.6f, w * 0.1f, size.height * 0.45f, w / 2f, 0f)
+                            close()
+                        }
+                        drawPath(drop, SkyColors.rain)
+                    }
+                    Spacer(Modifier.width(3.dp))
+                    Text(
+                        if (h.prob.isNaN()) "--" else "${(h.prob * 100).roundToInt()}%",
+                        fontSize = 11.sp,
+                        color = cs.onSurfaceVariant,
+                    )
                 }
             }
         }

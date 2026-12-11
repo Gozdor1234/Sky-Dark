@@ -161,7 +161,7 @@ fun ForecastScreen(
                         val hours = f.upcoming(24).let { h ->
                             if (h.isEmpty()) h else listOf(f.current.copy(time = h[0].time)) + h.drop(1)
                         }
-                        Timeline(hours, f.zone, f.units, metric, startsNow = true)
+                        HourStrip(hours, f.zone, f.units, metric)
                     }
                 }
                 item {

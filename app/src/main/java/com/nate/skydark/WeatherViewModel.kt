@@ -82,6 +82,13 @@ class WeatherViewModel(app: Application) : AndroidViewModel(app) {
         if (redraw) SkyWidgets.render(getApplication<Application>())
     }
 
+    var liveSky by mutableStateOf(prefs.liveSky); private set
+
+    fun changeLiveSky(on: Boolean) {
+        prefs.liveSky = on
+        liveSky = on
+    }
+
     var matchPhoneColors by mutableStateOf(prefs.matchPhoneColors); private set
     var customColorsOn by mutableStateOf(prefs.customColorsOn); private set
     var customColors by mutableStateOf(prefs.customColors); private set

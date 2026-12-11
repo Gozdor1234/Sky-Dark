@@ -1,5 +1,11 @@
 package com.nate.skydark
 
+import android.graphics.Color as AndroidColor
+import androidx.compose.runtime.LaunchedEffect
+import androidx.activity.SystemBarStyle
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import android.Manifest
 import android.net.http.HttpResponseCache
 import android.os.Bundle
@@ -89,7 +95,22 @@ private fun App(vm: WeatherViewModel) {
 
     BackHandler(enabled = screen != Screen.FORECAST) { screen = Screen.FORECAST }
 
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    // Live weather background on the Forecast tab: animated sky behind everything, frosted cards on top.
+    val scene = vm.forecast?.takeIf { vm.liveSky && screen == Screen.FORECAST }?.let { sceneFor(it) }
+    val pageDark = LocalLook.current.dark
+    val activity = LocalContext.current as? ComponentActivity
+    LaunchedEffect(scene != null, pageDark, activity) {
+        // White status bar icons over the sky; otherwise back to the theme's.
+        val dark = scene != null || pageDark
+        val style = if (dark) SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+        else SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+        activity?.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+    }
+    Box(Modifier.fillMaxSize()) {
+    if (scene != null) LiveSkyBackground(scene, Modifier.fillMaxSize())
+
+    Surface(Modifier.fillMaxSize(), color = if (scene != null) Color.Transparent else MaterialTheme.colorScheme.background) {
+      LiveSkyColors(scene) {
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             Box(Modifier.weight(1f)) {
                 when (screen) {
@@ -112,6 +133,8 @@ private fun App(vm: WeatherViewModel) {
                 BottomBar(screen) { screen = it }
             }
         }
+      }
+    }
     }
 }
 
@@ -121,6 +144,40 @@ private fun BottomBar(current: Screen, onSelect: (Screen) -> Unit) {
         Triple(Screen.FORECAST, "Forecast", R.drawable.ic_nav_forecast),
         Triple(Screen.RADAR, "Radar", R.drawable.ic_nav_radar),
     )
+    LocalFrost.current?.let { frost ->
+        // Floating frosted bar over the live weather background.
+        val shape = RoundedCornerShape(26.dp)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 10.dp)
+                .height(68.dp)
+                .clip(shape)
+                .background(frost.card)
+                .border(1.dp, frost.border, shape)
+                .padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            tabs.forEach { (tab, label, icon) ->
+                val sel = current == tab
+                val tint = if (sel) frost.text else frost.subText
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(if (sel) frost.pill else Color.Transparent)
+                        .clickable { onSelect(tab) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Icon(painterResource(icon), contentDescription = null, tint = tint)
+                    Text(label, fontSize = 12.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium, color = tint)
+                }
+            }
+        }
+        return
+    }
     if (LocalModern.current) {
         // Floating raised glass bar with the selected tab pressed in.
         val bar = LocalExtraColors.current.bar

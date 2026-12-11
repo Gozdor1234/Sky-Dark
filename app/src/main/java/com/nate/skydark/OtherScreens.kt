@@ -292,6 +292,11 @@ fun SettingsScreen(vm: WeatherViewModel, onBack: () -> Unit) {
                         Switch(checked = vm.modern, onCheckedChange = { vm.changeModern(it) })
                     }
                     SwitchRow(
+                        "Live weather background",
+                        "An animated sky behind the forecast that matches the current weather, with frosted cards.",
+                        vm.liveSky,
+                    ) { vm.changeLiveSky(it) }
+                    SwitchRow(
                         "Match my phone's colors",
                         if (supportsPhoneColors) "Uses the color palette from your phone's wallpaper and style settings. Turn off for the app's own colors."
                         else "Matching phone colors needs Android 12 or newer.",

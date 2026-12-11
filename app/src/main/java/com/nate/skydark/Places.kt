@@ -64,6 +64,11 @@ class Prefs(ctx: Context) {
         get() = sp.getInt("widget_opacity", -1)
         set(v) = sp.edit().putInt("widget_opacity", v).apply()
 
+    /** Animated sky behind the forecast that matches the current weather, with frosted cards. */
+    var liveSky: Boolean
+        get() = sp.getBoolean("live_sky", true)
+        set(v) = sp.edit().putBoolean("live_sky", v).apply()
+
     /** Use the phone's wallpaper-based palette (Android 12+). */
     var matchPhoneColors: Boolean
         get() = sp.getBoolean("match_phone_colors", false)
