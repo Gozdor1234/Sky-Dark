@@ -90,6 +90,14 @@ class WeatherViewModel(app: Application) : AndroidViewModel(app) {
         appIcon = icon
     }
 
+    var uiScale by mutableStateOf(prefs.uiScale); private set
+
+    fun changeUiScale(scale: Float) {
+        // Snap to 5% steps so 100% is exactly 1.
+        prefs.uiScale = (Math.round(scale * 20) / 20f).coerceIn(0.75f, 1.25f)
+        uiScale = prefs.uiScale
+    }
+
     var liveSky by mutableStateOf(prefs.liveSky); private set
 
     fun changeLiveSky(on: Boolean) {

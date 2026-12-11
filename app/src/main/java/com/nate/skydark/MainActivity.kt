@@ -1,5 +1,8 @@
 package com.nate.skydark
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
 import android.graphics.Color as AndroidColor
 import androidx.compose.runtime.LaunchedEffect
 import androidx.activity.SystemBarStyle
@@ -70,7 +73,13 @@ class MainActivity : ComponentActivity() {
                 vm.modern,
                 phoneColors = vm.matchPhoneColors,
                 custom = if (vm.customColorsOn) vm.customColors else emptyMap(),
-            ) { App(vm) }
+            ) {
+                // UI scale from Settings: grows or shrinks every size and font together.
+                val d = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(d.density * vm.uiScale, d.fontScale * vm.uiScale)) {
+                    App(vm)
+                }
+            }
         }
     }
 }

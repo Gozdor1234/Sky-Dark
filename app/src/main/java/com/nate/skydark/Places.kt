@@ -64,6 +64,11 @@ class Prefs(ctx: Context) {
         get() = sp.getInt("widget_opacity", -1)
         set(v) = sp.edit().putInt("widget_opacity", v).apply()
 
+    /** Size of everything in the app, 0.75 to 1.25 (1 = normal). */
+    var uiScale: Float
+        get() = sp.getFloat("ui_scale", 1f)
+        set(v) = sp.edit().putFloat("ui_scale", v).apply()
+
     /** Animated sky behind the forecast that matches the current weather, with frosted cards. */
     var liveSky: Boolean
         get() = sp.getBoolean("live_sky", true)

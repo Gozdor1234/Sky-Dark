@@ -301,6 +301,22 @@ fun SettingsScreen(vm: WeatherViewModel, onBack: () -> Unit) {
                         }
                         Switch(checked = vm.modern, onCheckedChange = { vm.changeModern(it) })
                     }
+                    // Applied when the slider is let go, so the screen doesn't resize under your finger.
+                    var scale by remember(vm.uiScale) { mutableStateOf(vm.uiScale) }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("App size", fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                        Text("${(scale * 100).roundToInt()}%", fontSize = 15.sp, color = cs.onSurfaceVariant)
+                    }
+                    Slider(
+                        value = scale,
+                        onValueChange = { scale = it },
+                        onValueChangeFinished = { vm.changeUiScale(scale) },
+                        valueRange = 0.75f..1.25f,
+                        steps = 9,
+                    )
+                    if (vm.uiScale != 1f) {
+                        TextButton(onClick = { vm.changeUiScale(1f) }) { Text("Reset to 100%") }
+                    }
                     SwitchRow(
                         "Live weather background",
                         "An animated sky behind the forecast that matches the current weather, with frosted cards.",
