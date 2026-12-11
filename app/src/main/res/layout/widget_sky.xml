@@ -64,7 +64,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="Sky Dark"
+            android:text="WeatherCast"
             android:textColor="#FF181C22"
             android:textSize="14sp"
             android:textStyle="bold" />

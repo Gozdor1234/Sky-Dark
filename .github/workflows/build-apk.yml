@@ -113,6 +113,6 @@ jobs:
             echo "Tap **SkyDark-$N.apk** below to download, then open it to install."
           } > notes.md
           gh release create "build-$N" "SkyDark-$N.apk" \
-            --title "Sky Dark build $N" \
+            --title "WeatherCast build $N" \
             --notes-file notes.md \
             --latest

@@ -1,5 +1,8 @@
 package com.nate.skydark
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.foundation.Canvas
@@ -324,37 +327,57 @@ fun MiniTempTimeline(points: List<Pair<String, Double>>, units: Units, modifier:
     val lo = ok.minOrNull() ?: 0.0
     // At least a 6-degree span, so a 1-degree change doesn't swing the pills across the track.
     val hi = maxOf(ok.maxOrNull() ?: 1.0, lo + 6.0)
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    val frost = LocalFrost.current != null
+    // Text boxes trimmed to the glyphs, so labels and numbers sit exactly on the row's center line.
+    val tight = TextStyle(
+        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
+    )
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         points.forEach { (label, v) ->
-            Row(Modifier.fillMaxWidth().height(20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(24.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     label,
-                    modifier = Modifier.width(38.dp),
+                    modifier = Modifier.width(40.dp),
+                    style = tight,
                     fontSize = 11.sp,
+                    lineHeight = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     color = cs.onSurfaceVariant,
                 )
-                BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+                BoxWithConstraints(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
                     val pillW = 42.dp
                     val track = (maxWidth - pillW).coerceAtLeast(0.dp)
                     val frac = if (v.isNaN()) 0f else ((v - lo) / (hi - lo)).toFloat().coerceIn(0f, 1f)
+                    // Guide line runs from the label to the pill's left edge, on the row's center line.
                     Box(
                         Modifier
-                            .align(Alignment.CenterStart)
-                            .width(track * frac + 8.dp)
+                            .width(track * frac)
                             .height(1.dp)
                             .background(cs.outlineVariant),
                     )
-                    Box(Modifier.offset(x = track * frac).width(pillW).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                        Box(
-                            Modifier
-                                .clip(CircleShape)
-                                .background(SkyColors.temp(toFahrenheit(v, units)).copy(alpha = 0.25f))
-                                .padding(horizontal = 7.dp, vertical = 2.dp),
-                        ) {
-                            Text(deg(v), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, color = cs.onSurface)
-                        }
+                    Box(
+                        Modifier
+                            .offset(x = track * frac)
+                            .size(width = pillW, height = 22.dp)
+                            .clip(CircleShape)
+                            .background(
+                                // Frosted over the live sky; temperature-tinted on the normal themes.
+                                if (frost) Color.White.copy(alpha = 0.2f)
+                                else SkyColors.temp(toFahrenheit(v, units)).copy(alpha = 0.25f),
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            deg(v),
+                            style = tight,
+                            fontSize = 12.sp,
+                            lineHeight = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            textAlign = TextAlign.Center,
+                            color = cs.onSurface,
+                        )
                     }
                 }
             }

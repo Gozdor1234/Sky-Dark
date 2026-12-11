@@ -62,7 +62,7 @@
         <receiver
             android:name=".SkySquareWidget"
             android:exported="false"
-            android:label="Sky Dark forecast">
+            android:label="WeatherCast forecast">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

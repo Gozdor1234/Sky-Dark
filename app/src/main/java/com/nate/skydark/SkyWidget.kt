@@ -87,7 +87,7 @@ object SkyWidgets {
     /** Name shown for the selected place. */
     fun placeName(prefs: Prefs): String =
         if (prefs.selected == GPS) prefs.gpsPlace?.name ?: "Current Location"
-        else prefs.places.firstOrNull { it.id == prefs.selected }?.name ?: "Sky Dark"
+        else prefs.places.firstOrNull { it.id == prefs.selected }?.name ?: "WeatherCast"
 
     /** The forecast the app last saved for the selected place, or null. */
     fun savedForecast(prefs: Prefs): Forecast? {
@@ -133,7 +133,7 @@ object SkyWidgets {
         )
 
         val place = if (prefs.selected == GPS) prefs.gpsPlace?.name ?: "Current Location"
-        else prefs.places.firstOrNull { it.id == prefs.selected }?.name ?: "Sky Dark"
+        else prefs.places.firstOrNull { it.id == prefs.selected }?.name ?: "WeatherCast"
         val cached = prefs.cache("${prefs.selected}|${prefs.units.code}")
         val f = cached?.let { (time, json) ->
             runCatching { PirateWeather.parse(JSONObject(json), prefs.units, time) }.getOrNull()
@@ -143,7 +143,7 @@ object SkyWidgets {
             v.setTextViewText(R.id.w_title, place)
             v.setTextViewText(
                 R.id.w_line,
-                if (prefs.apiKey.isBlank()) "Open Sky Dark to add your API key" else "Open Sky Dark to load the forecast",
+                if (prefs.apiKey.isBlank()) "Open WeatherCast to add your API key" else "Open WeatherCast to load the forecast",
             )
             v.setTextViewText(R.id.w_high, "")
             v.setTextViewText(R.id.w_low, "")

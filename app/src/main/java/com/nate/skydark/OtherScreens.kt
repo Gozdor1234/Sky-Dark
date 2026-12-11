@@ -404,7 +404,7 @@ fun SettingsScreen(vm: WeatherViewModel, onBack: () -> Unit) {
             item {
                 Panel {
                     SectionTitle("About")
-                    Text("Sky Dark ${appVersion(ctx)}", fontWeight = FontWeight.SemiBold)
+                    Text("WeatherCast ${appVersion(ctx)}", fontWeight = FontWeight.SemiBold)
                     Text("Built by ChickenMyBobbers. No ads, no accounts, no tracking.", fontSize = 14.sp)
                     Text(
                         "Forecast data: Pirate Weather (built on NOAA and other public weather models). " +

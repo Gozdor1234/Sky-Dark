@@ -29,7 +29,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="Sky Dark"
+            android:text="WeatherCast"
             android:textColor="#FFFFFFFF"
             android:textSize="17sp"
             android:textStyle="bold" />
@@ -90,7 +90,7 @@
             android:layout_marginBottom="4dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="Open Sky Dark to load the forecast"
+            android:text="Open WeatherCast to load the forecast"
             android:textColor="#E6FFFFFF"
             android:textSize="13sp" />
 

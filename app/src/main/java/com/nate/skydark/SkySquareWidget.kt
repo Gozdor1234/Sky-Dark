@@ -51,7 +51,7 @@ object SkySquare {
         if (f == null) {
             v.setImageViewResource(R.id.s_bg, R.drawable.sky_cloudy_day)
             v.setTextViewText(R.id.s_temp, "--°")
-            v.setTextViewText(R.id.s_cond, if (prefs.apiKey.isBlank()) "Open Sky Dark to add your API key" else "Open Sky Dark to load the forecast")
+            v.setTextViewText(R.id.s_cond, if (prefs.apiKey.isBlank()) "Open WeatherCast to add your API key" else "Open WeatherCast to load the forecast")
             rowIds.forEach { v.setViewVisibility(it, View.GONE) }
             v.setViewVisibility(R.id.s_cols, View.GONE)
             return v

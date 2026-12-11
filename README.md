@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.svg" alt="Sky Dark: the forecast at a glance, with a 3-hour rain outlook, 24-hour timeline, 7-day forecast, and radar" width="100%">
+  <img src="docs/banner.svg" alt="WeatherCast: the forecast at a glance, with a 3-hour rain outlook, 24-hour timeline, 7-day forecast, and radar" width="100%">
 </p>
 
 <p align="center">
@@ -13,7 +13,7 @@
 
 ---
 
-**Sky Dark** is a clean, fast Android weather app built around the question you actually ask: is it going to rain on me, and when? It pairs a plain-English rain outlook for the next few hours with a color-coded timeline, a week at a glance, and radar that runs from the past hour into the next three.
+**WeatherCast** is a clean, fast Android weather app built around the question you actually ask: is it going to rain on me, and when? It pairs a plain-English rain outlook for the next few hours with a color-coded timeline, a week at a glance, and radar that runs from the past hour into the next three.
 
 ## ✨ Highlights
 
@@ -95,7 +95,7 @@ app/src/main/assets/
 
 ## ⚠️ Notes
 
-- Sky Dark is a personal hobby project. It isn't affiliated with or endorsed by Pirate Weather, NOAA, the National Weather Service, Iowa State University, Esri, OpenFreeMap, or Open-Meteo.
+- WeatherCast is a personal hobby project. It isn't affiliated with or endorsed by Pirate Weather, NOAA, the National Weather Service, Iowa State University, Esri, OpenFreeMap, or Open-Meteo.
 - Forecasts are model output and can be wrong. For severe weather, follow your local National Weather Service office and official alerts.
 - Releases are signed with a private key that only the automated build can unlock, so updates from this page can be trusted to come from the developer.
 
