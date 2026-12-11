@@ -40,7 +40,8 @@ fun RadarScreen(vm: WeatherViewModel) {
     val look = LocalLook.current
     val dark = look.dark
     val amoled = look.amoled
-    val glass = look.modern
+    // Frosted map controls over the live weather background too.
+    val glass = look.modern || LocalFrost.current != null
     val coords = vm.currentCoords
     val bg = cs.background.toArgb()
 

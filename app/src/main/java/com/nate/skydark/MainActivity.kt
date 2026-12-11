@@ -95,8 +95,8 @@ private fun App(vm: WeatherViewModel) {
 
     BackHandler(enabled = screen != Screen.FORECAST) { screen = Screen.FORECAST }
 
-    // Live weather background on the Forecast tab: animated sky behind everything, frosted cards on top.
-    val scene = vm.forecast?.takeIf { vm.liveSky && screen == Screen.FORECAST }?.let { sceneFor(it) }
+    // Live weather background on the Forecast and Radar tabs: animated sky behind everything, frosted cards on top.
+    val scene = vm.forecast?.takeIf { vm.liveSky && (screen == Screen.FORECAST || screen == Screen.RADAR) }?.let { sceneFor(it) }
     val pageDark = LocalLook.current.dark
     val activity = LocalContext.current as? ComponentActivity
     LaunchedEffect(scene != null, pageDark, activity) {
