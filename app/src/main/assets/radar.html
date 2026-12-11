@@ -104,7 +104,7 @@
     try {
       map = new maplibregl.Map({
         container: 'map',
-        style: 'https://tiles.openfreemap.org/styles/' + (dark ? 'dark' : 'positron'),
+        style: 'https://tiles.openfreemap.org/styles/' + (dark ? 'dark' : 'liberty'),
         center: [lon, lat], zoom: 6.3, minZoom: 3, maxZoom: 11,
         dragRotate: false, pitchWithRotate: false, fadeDuration: 0,
         attributionControl: { compact: true, customAttribution: 'Radar: NWS NEXRAD, NOAA HRRR via Iowa Environmental Mesonet' }
@@ -116,7 +116,6 @@
     map.on('moveend', viewChanged);
     map.on('load', function () {
       ready = true;
-      if (!dark) mutedBase();
       map.addLayer(radarLayer, firstLabelLayer());
       buildObserved();
       if (pendingForecast !== undefined) { var p = pendingForecast; pendingForecast = undefined; setForecast(p); }
@@ -125,26 +124,6 @@
     window.addEventListener('resize', function () { map.resize(); });
     setTimeout(function () { map.resize(); }, 300);
     setTimeout(function () { if (!ready) showError("Couldn't load the map. Check your connection and reopen this tab."); }, 15000);
-  }
-
-  // Quiet, warm-gray base so radar colors stand out: pale water, soft roads, faint borders.
-  function mutedBase() {
-    map.getStyle().layers.forEach(function (l) {
-      var id = l.id;
-      try {
-        if (l.type === 'background') map.setPaintProperty(id, 'background-color', '#e4e1dc');
-        else if (l.type === 'fill' && /water/.test(id)) map.setPaintProperty(id, 'fill-color', '#f6f7f8');
-        else if (l.type === 'fill' && /landcover|landuse|park|wood|grass/.test(id)) map.setPaintProperty(id, 'fill-color', '#dcd9d2');
-        else if (l.type === 'fill' && /building/.test(id)) map.setPaintProperty(id, 'fill-color', '#d6d2cb');
-        else if (l.type === 'line' && /water|river/.test(id)) map.setPaintProperty(id, 'line-color', '#f6f7f8');
-        else if (l.type === 'line' && /boundary|admin/.test(id)) map.setPaintProperty(id, 'line-color', '#aaa49a');
-        else if (l.type === 'line' && /road|highway|street|tunnel|bridge/.test(id)) {
-          map.setPaintProperty(id, 'line-color', '#f1efea');
-          map.setPaintProperty(id, 'line-opacity', 0.8);
-        }
-        else if (l.type === 'symbol') map.setPaintProperty(id, 'text-color', '#6b6760');
-      } catch (e) { /* layer without that property */ }
-    });
   }
 
   function firstLabelLayer() {
