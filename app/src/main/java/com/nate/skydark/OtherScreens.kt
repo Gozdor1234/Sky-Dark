@@ -1,5 +1,15 @@
 package com.nate.skydark
 
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.Image
 import android.content.Context
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -307,6 +317,21 @@ fun SettingsScreen(vm: WeatherViewModel, onBack: () -> Unit) {
             }
             item {
                 Panel {
+                    SectionTitle("App icon")
+                    Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                        AppIcon.entries.forEach { icon ->
+                            IconChoice(icon, selected = vm.appIcon == icon) { vm.changeAppIcon(icon) }
+                        }
+                    }
+                    Text(
+                        "Your launcher may take a moment to update, and you may need to re-add the icon to your home screen.",
+                        fontSize = 13.sp,
+                        color = cs.onSurfaceVariant,
+                    )
+                }
+            }
+            item {
+                Panel {
                     SectionTitle("Custom colors")
                     SwitchRow(
                         "Use custom colors",
@@ -390,6 +415,36 @@ fun SettingsScreen(vm: WeatherViewModel, onBack: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+/** Icon preview (background plus artwork, cropped like a launcher would) with its name. */
+@Composable
+private fun IconChoice(icon: AppIcon, selected: Boolean, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val bg = when (icon) {
+        AppIcon.SKY -> Brush.verticalGradient(listOf(Color(0xFF3E8ED6), Color(0xFF80B8E6)))
+        AppIcon.CLASSIC -> SolidColor(colorResource(R.color.icon_bg))
+    }
+    val fg = if (icon == AppIcon.SKY) R.drawable.ic_launcher_sky_fg else R.drawable.ic_launcher_fg
+    Column(
+        Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(
+            Modifier
+                .border(2.dp, if (selected) cs.primary else Color.Transparent, RoundedCornerShape(22.dp))
+                .padding(4.dp)
+                .size(60.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(bg),
+            contentAlignment = Alignment.Center,
+        ) {
+            // The artwork canvas is 108 units with the visible part in the middle 72, so draw it 1.5x and let the clip crop it.
+            Image(painterResource(fg), contentDescription = null, modifier = Modifier.requiredSize(90.dp))
+        }
+        Text(icon.label, fontSize = 13.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
     }
 }
 

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sky icon: yellow sun behind a large white cloud. 108dp adaptive canvas, art inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:scaleX="0.9" android:scaleY="0.9" android:pivotX="54" android:pivotY="54">
+    <path android:fillColor="#FFF6BE4F" android:pathData="M51,41 a14,14 0 1,0 28,0 a14,14 0 1,0 -28,0 Z" />
+    <!-- Blue outline of the cloud cuts a thin gap where it overlaps the sun -->
+    <path android:fillColor="#FF4A97DA" android:strokeColor="#FF4A97DA" android:strokeWidth="2.5" android:pathData="M37,51 a15,15 0 1,0 30,0 a15,15 0 1,0 -30,0 Z" />
+    <path android:fillColor="#FF4A97DA" android:strokeColor="#FF4A97DA" android:strokeWidth="2.5" android:pathData="M60,57 a9.5,9.5 0 1,0 19,0 a9.5,9.5 0 1,0 -19,0 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M36,55 H72 A10,10 0 0 1 82,65 V65 A10,10 0 0 1 72,75 H36 A10,10 0 0 1 26,65 V65 A10,10 0 0 1 36,55 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M37,51 a15,15 0 1,0 30,0 a15,15 0 1,0 -30,0 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M28,58 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M60,57 a9.5,9.5 0 1,0 19,0 a9.5,9.5 0 1,0 -19,0 Z" />
+    </group>
+</vector>

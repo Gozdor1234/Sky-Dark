@@ -82,6 +82,14 @@ class WeatherViewModel(app: Application) : AndroidViewModel(app) {
         if (redraw) SkyWidgets.render(getApplication<Application>())
     }
 
+    var appIcon by mutableStateOf(AppIcons.current(app)); private set
+
+    fun changeAppIcon(icon: AppIcon) {
+        if (icon == appIcon) return
+        AppIcons.set(getApplication<Application>(), icon)
+        appIcon = icon
+    }
+
     var liveSky by mutableStateOf(prefs.liveSky); private set
 
     fun changeLiveSky(on: Boolean) {
