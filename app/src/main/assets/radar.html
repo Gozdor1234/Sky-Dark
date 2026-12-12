@@ -24,7 +24,7 @@
     padding: 6px 8px; font-size: 10px; color: var(--muted); display: flex; flex-direction: column; gap: 3px;
   }
   .legend .ramp { width: 90px; height: 6px; border-radius: 3px;
-    background: linear-gradient(90deg, #a6dfd6, #86d4c9, #5fb8d6, #3a8fd9, #2b4fb8, #c23b5a, #e0452f, #f5c242); }
+    background: linear-gradient(90deg, #9ed9cf, #7dcfb0, #5dbe6a, #a8d44a, #f2de4b, #f4a63b, #e5553a, #c0303a); }
   .legend .ends { display: flex; justify-content: space-between; }
   .bar {
     position: absolute; left: 10px; right: 10px; bottom: 34px; z-index: 5;
@@ -432,9 +432,10 @@
   }
 
   // ---- Drawing (WebGL custom layer) --------------------------------------------------------------
-  // Palette: gray level = dBZ x 3. Teal for light rain through blue and navy, then red and gold.
-  var STOPS = [[8, 0xA6DFD6, 0.30], [15, 0x86D4C9, 0.42], [22, 0x5FB8D6, 0.58], [30, 0x3A8FD9, 0.72],
-    [38, 0x2B4FB8, 0.84], [46, 0xC23B5A, 0.90], [54, 0xE0452F, 0.95], [62, 0xF5C242, 1.00]];
+  // Palette: gray level = dBZ x 3. Pale teal for light rain, then green, yellow, orange and red; kept
+  // slightly see-through so the map shows underneath.
+  var STOPS = [[8, 0x9ED9CF, 0.35], [15, 0x7DCFB0, 0.50], [22, 0x5DBE6A, 0.62], [30, 0xA8D44A, 0.70],
+    [38, 0xF2DE4B, 0.76], [46, 0xF4A63B, 0.82], [54, 0xE5553A, 0.88], [62, 0xC0303A, 0.92]];
 
   function paletteBytes() {
     var out = new Uint8Array(256 * 4);
