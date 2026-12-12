@@ -74,6 +74,7 @@ fun ForecastScreen(
     onLocations: () -> Unit,
     onSettings: () -> Unit,
     onRequestPermission: () -> Unit,
+    onDetail: (DetailKind) -> Unit,
 ) {
     val f = vm.forecast
     var metric by rememberSaveable { mutableStateOf(Metric.TEMP) }
@@ -167,8 +168,11 @@ fun ForecastScreen(
                 item {
                     Week(f, expandedDay, metric, onToggle = { expandedDay = if (expandedDay == it) -1 else it })
                 }
-                item { SunCard(f) }
-                item { Details(f) }
+                item {
+                    // Tap for the sunrise and sunset page.
+                    Box(Modifier.clip(RoundedCornerShape(18.dp)).clickable { onDetail(DetailKind.SUN) }) { SunCard(f) }
+                }
+                item { Details(f, onDetail) }
                 item { Credits() }
             } else if (vm.loading && vm.error == null) {
                 item {
@@ -488,35 +492,41 @@ private fun Stat(label: String, value: String) {
     }
 }
 
+private data class Cell(val label: String, val value: String, val icon: DetailIcon, val kind: DetailKind)
+
 @Composable
-private fun Details(f: Forecast) {
+private fun Details(f: Forecast, onOpen: (DetailKind) -> Unit) {
     val c = f.current
     val u = f.units
     val today = f.daily.firstOrNull()
     val wind = if (c.wind.isNaN()) "--" else "${c.wind.roundToInt()} ${u.windUnit} ${compass(c.bearing)}".trim()
     val cells = buildList {
-        add(Triple("Wind", wind, DetailIcon.WIND))
-        if (!c.gust.isNaN()) add(Triple("Gusts", "${c.gust.roundToInt()} ${u.windUnit}", DetailIcon.GUSTS))
-        add(Triple("Humidity", pct(c.humidity), DetailIcon.HUMIDITY))
-        add(Triple("Dew Point", deg(c.dewPoint), DetailIcon.DEW))
-        add(Triple("UV Index", if (c.uv.isNaN()) "--" else "${c.uv.roundToInt()}", DetailIcon.UV))
-        add(Triple("Visibility", if (c.visibility.isNaN()) "--" else "${c.visibility.roundToInt()} ${u.distUnit}", DetailIcon.VISIBILITY))
-        add(Triple("Pressure", if (c.pressure.isNaN()) "--" else "${c.pressure.roundToInt()} hPa", DetailIcon.PRESSURE))
-        add(Triple("Cloud Cover", pct(c.cloud), DetailIcon.CLOUD))
+        add(Cell("Wind", wind, DetailIcon.WIND, DetailKind.WIND))
+        if (!c.gust.isNaN()) add(Cell("Gusts", "${c.gust.roundToInt()} ${u.windUnit}", DetailIcon.GUSTS, DetailKind.WIND))
+        add(Cell("Humidity", pct(c.humidity), DetailIcon.HUMIDITY, DetailKind.HUMIDITY))
+        add(Cell("Dew Point", deg(c.dewPoint), DetailIcon.DEW, DetailKind.HUMIDITY))
+        add(Cell("UV Index", if (c.uv.isNaN()) "--" else "${c.uv.roundToInt()}", DetailIcon.UV, DetailKind.UV))
+        add(Cell("Visibility", if (c.visibility.isNaN()) "--" else "${c.visibility.roundToInt()} ${u.distUnit}", DetailIcon.VISIBILITY, DetailKind.VISIBILITY))
+        add(Cell("Pressure", if (c.pressure.isNaN()) "--" else "${c.pressure.roundToInt()} hPa", DetailIcon.PRESSURE, DetailKind.PRESSURE))
+        add(Cell("Cloud Cover", pct(c.cloud), DetailIcon.CLOUD, DetailKind.CLOUD))
         if (today != null) {
-            add(Triple("Sunrise", clockLabel(today.sunrise, f.zone), DetailIcon.SUNRISE))
-            add(Triple("Sunset", clockLabel(today.sunset, f.zone), DetailIcon.SUNSET))
+            add(Cell("Sunrise", clockLabel(today.sunrise, f.zone), DetailIcon.SUNRISE, DetailKind.SUN))
+            add(Cell("Sunset", clockLabel(today.sunset, f.zone), DetailIcon.SUNSET, DetailKind.SUN))
         }
         if (!c.stormDist.isNaN() && c.stormDist > 0) {
-            add(Triple("Nearest Storm", "${c.stormDist.roundToInt()} ${u.distUnit} ${compass(c.stormBearing)}".trim(), DetailIcon.STORM))
+            add(Cell("Nearest Storm", "${c.stormDist.roundToInt()} ${u.distUnit} ${compass(c.stormBearing)}".trim(), DetailIcon.STORM, DetailKind.STORM))
         }
     }
     Panel {
         SectionTitle("Right now")
         cells.chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth()) {
-                row.forEach { (label, value, icon) ->
-                    Row(Modifier.weight(1f).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                row.forEach { (label, value, icon, kind) ->
+                    // Each item opens its detail page.
+                    Row(
+                        Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { onOpen(kind) }.padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         DetailGlyph(icon, Modifier.size(24.dp))
                         Spacer(Modifier.width(12.dp))
                         Column {

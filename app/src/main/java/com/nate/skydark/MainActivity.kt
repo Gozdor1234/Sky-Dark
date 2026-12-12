@@ -1,5 +1,6 @@
 package com.nate.skydark
 
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalDensity
@@ -84,11 +85,14 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { FORECAST, RADAR, LOCATIONS, SETTINGS }
+private enum class Screen { FORECAST, RADAR, LOCATIONS, SETTINGS, DETAIL }
 
 @Composable
 private fun App(vm: WeatherViewModel) {
     var screen by rememberSaveable { mutableStateOf(Screen.FORECAST) }
+    var detail by rememberSaveable { mutableStateOf(DetailKind.WIND) }
+    // Keeps each screen's scroll position, so coming back from a detail page lands where you left off.
+    val saved = rememberSaveableStateHolder()
     val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         if (result.values.any { it }) vm.permissionGranted()
     }
@@ -105,7 +109,7 @@ private fun App(vm: WeatherViewModel) {
     BackHandler(enabled = screen != Screen.FORECAST) { screen = Screen.FORECAST }
 
     // Live weather background on the Forecast and Radar tabs: animated sky behind everything, frosted cards on top.
-    val scene = vm.forecast?.takeIf { vm.liveSky && (screen == Screen.FORECAST || screen == Screen.RADAR) }?.let { sceneFor(it) }
+    val scene = vm.forecast?.takeIf { vm.liveSky && (screen == Screen.FORECAST || screen == Screen.RADAR || screen == Screen.DETAIL) }?.let { sceneFor(it) }
     val pageDark = LocalLook.current.dark
     val activity = LocalContext.current as? ComponentActivity
     LaunchedEffect(scene != null, pageDark, activity) {
@@ -122,13 +126,16 @@ private fun App(vm: WeatherViewModel) {
       LiveSkyColors(scene) {
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             Box(Modifier.weight(1f)) {
+                saved.SaveableStateProvider(if (screen == Screen.DETAIL) "detail-$detail" else screen.name) {
                 when (screen) {
                     Screen.FORECAST -> ForecastScreen(
                         vm,
                         onLocations = { screen = Screen.LOCATIONS },
                         onSettings = { screen = Screen.SETTINGS },
                         onRequestPermission = requestPermission,
+                        onDetail = { detail = it; screen = Screen.DETAIL },
                     )
+                    Screen.DETAIL -> DetailScreen(vm, detail, onBack = { screen = Screen.FORECAST }, onRadar = { screen = Screen.RADAR })
                     Screen.RADAR -> RadarScreen(vm)
                     Screen.LOCATIONS -> LocationsScreen(
                         vm,
@@ -136,6 +143,7 @@ private fun App(vm: WeatherViewModel) {
                         onRequestPermission = requestPermission,
                     )
                     Screen.SETTINGS -> SettingsScreen(vm, onBack = { screen = Screen.FORECAST })
+                }
                 }
             }
             if (screen == Screen.FORECAST || screen == Screen.RADAR) {
