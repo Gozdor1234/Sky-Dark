@@ -104,7 +104,7 @@
     try {
       map = new maplibregl.Map({
         container: 'map',
-        style: 'https://tiles.openfreemap.org/styles/' + (dark ? 'dark' : 'liberty'),
+        style: 'https://tiles.openfreemap.org/styles/liberty',   // same colorful map day and night
         center: [lon, lat], zoom: 6.3, minZoom: 3, maxZoom: 11,
         dragRotate: false, pitchWithRotate: false, fadeDuration: 0,
         attributionControl: { compact: true, customAttribution: 'Radar: NWS NEXRAD, NOAA HRRR via Iowa Environmental Mesonet' }
