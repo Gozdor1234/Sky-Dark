@@ -26,6 +26,9 @@ class WeatherViewModel(app: Application) : AndroidViewModel(app) {
     var modern by mutableStateOf(prefs.modern); private set
 
     var forecast by mutableStateOf<Forecast?>(null); private set
+    var yesterday by mutableStateOf<Yesterday?>(null); private set
+    private var yesterdayJob: Job? = null
+    private var yesterdayJobKey = ""
     var loading by mutableStateOf(false); private set
     var error by mutableStateOf<String?>(null); private set
     var needsPermission by mutableStateOf(false); private set
@@ -152,6 +155,7 @@ class WeatherViewModel(app: Application) : AndroidViewModel(app) {
         prefs.units = u
         units = u
         forecast = null
+        yesterday = null
         loadCache()
         refresh(force = true)
     }
@@ -161,6 +165,7 @@ class WeatherViewModel(app: Application) : AndroidViewModel(app) {
         SkyWidgets.render(getApplication<Application>())
         selected = id
         forecast = null
+        yesterday = null
         error = null
         needsPermission = id == GPS && !Locate.hasPermission(getApplication<Application>())
         loadCache()
@@ -215,6 +220,7 @@ class WeatherViewModel(app: Application) : AndroidViewModel(app) {
     private fun loadCache() {
         val (time, json) = prefs.cache(cacheKey()) ?: return
         forecast = runCatching { PirateWeather.parse(JSONObject(json), units, time) }.getOrNull()
+        forecast?.let { loadYesterday(it, currentCoords) }
     }
 
     /** Fetches a new forecast unless the one on screen is under 10 minutes old (force skips that check). */
@@ -236,6 +242,7 @@ class WeatherViewModel(app: Application) : AndroidViewModel(app) {
                 val parsed = withContext(Dispatchers.Default) { PirateWeather.parse(json, u, now) }
                 forecast = parsed
                 error = null
+                loadYesterday(parsed, coords)
                 RadarWarmup.warm(coords.first, coords.second)
                 prefs.putCache(key, now, json.toString())
                 SkyWidgets.render(getApplication<Application>())
@@ -252,6 +259,36 @@ class WeatherViewModel(app: Application) : AndroidViewModel(app) {
                 error = "Couldn't load the forecast. Check your connection."
             } finally {
                 if (token == loadToken) loading = false
+            }
+        }
+    }
+
+    /**
+     * Yesterday's weather for the "vs yesterday" lines: one Time Machine call per place, units and day,
+     * kept in the cache (only the latest day's copy is kept).
+     */
+    private fun loadYesterday(f: Forecast, coords: Pair<Double, Double>?) {
+        val key = "yday|$selected|${f.units.code}|" + java.time.LocalDate.now(f.zone).minusDays(1)
+        prefs.cache(key)?.second?.let { yesterday = Yesterday.from(it, f.units); return }
+        if (coords == null || apiKey.isBlank()) return
+        if (yesterdayJob?.isActive == true) {
+            if (yesterdayJobKey == key) return
+            yesterdayJob?.cancel()   // a different place or units: that answer is no longer wanted
+        }
+        val k = apiKey
+        yesterdayJobKey = key
+        yesterdayJob = viewModelScope.launch {
+            try {
+                val t = System.currentTimeMillis() / 1000 - 86_400
+                val json = Net.getJson(PirateWeather.pastUrl(k, coords.first, coords.second, f.units, t)).toString()
+                prefs.yesterdayKey.takeIf { it.isNotEmpty() && it != key }?.let { prefs.dropCache(it) }
+                prefs.putCache(key, System.currentTimeMillis(), json)
+                prefs.yesterdayKey = key
+                yesterday = Yesterday.from(json, f.units)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // No comparison line if yesterday can't be fetched; the forecast is unaffected.
             }
         }
     }

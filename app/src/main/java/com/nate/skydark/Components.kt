@@ -67,16 +67,6 @@ enum class Metric(val label: String) {
         UV -> "${v.roundToInt()}"
     }
 
-    /** Fixed scales where they make sense, otherwise stretch to the data shown. */
-    fun range(values: List<Double>): Pair<Double, Double> {
-        val ok = values.filter { !it.isNaN() }
-        return when (this) {
-            PRECIP, HUMIDITY -> 0.0 to 1.0
-            UV -> 0.0 to maxOf(11.0, ok.maxOrNull() ?: 0.0)
-            WIND -> 0.0 to maxOf(10.0, ok.maxOrNull() ?: 0.0)
-            else -> (ok.minOrNull() ?: 0.0) to (ok.maxOrNull() ?: 1.0)
-        }
-    }
 }
 
 @Composable
@@ -133,113 +123,6 @@ fun Chip(label: String, on: Boolean, onClick: () -> Unit) {
                 fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                 color = if (on) cs.onPrimary else cs.onSurfaceVariant,
             )
-        }
-    }
-}
-
-/**
- * Hour-by-hour timeline. A slim condition bar runs down the left edge (one colored slice per hour),
- * and each row covers two hours: time, the condition where it changes, and a value pill whose
- * horizontal position tracks the value (warmer, wetter, windier sits further right).
- */
-@Composable
-fun Timeline(hours: List<Hour>, zone: ZoneId, units: Units, metric: Metric, startsNow: Boolean) {
-    if (hours.isEmpty()) {
-        Text("Hourly detail isn't available for this day.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        return
-    }
-    val cs = MaterialTheme.colorScheme
-    val hourH = 22.dp
-    val rowCount = (hours.size + 1) / 2
-    val skies = hours.map { it.sky() }
-    val starts = segments(hours).associateBy { it.start }
-    val values = hours.map { metric.value(it) }
-    val (lo, hi) = metric.range(values)
-
-    Row(Modifier.fillMaxWidth().height(hourH * (rowCount * 2))) {
-        // Slim condition bar: track color shows through for clear hours.
-        Box(
-            Modifier
-                .width(8.dp)
-                .height(hourH * hours.size)
-                .clip(RoundedCornerShape(4.dp))
-                .background(cs.surfaceVariant),
-        ) {
-            skies.forEachIndexed { i, sky ->
-                val fill = SkyColors.of(sky)
-                if (fill.alpha > 0f) {
-                    Box(Modifier.offset(y = hourH * i).height(hourH).fillMaxWidth().background(fill))
-                }
-            }
-        }
-        Spacer(Modifier.width(12.dp))
-
-        Column(Modifier.weight(1f)) {
-            for (r in 0 until rowCount) {
-                val i = r * 2
-                val h = hours[i]
-                // Name the condition on the row where it begins (either hour of the pair).
-                val label = starts[i]?.sky?.label ?: starts[i + 1]?.sky?.label
-                Row(Modifier.fillMaxWidth().height(hourH * 2), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        if (i == 0 && startsNow) "Now" else hourLabel(h.time, zone),
-                        modifier = Modifier.width(50.dp),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = cs.onSurface,
-                    )
-                    Box(Modifier.width(96.dp)) {
-                        if (label != null) {
-                            Text(
-                                label,
-                                fontSize = 12.sp,
-                                fontStyle = FontStyle.Italic,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                color = cs.onSurfaceVariant,
-                            )
-                        }
-                    }
-                    BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
-                        val pillW = 58.dp
-                        val track = (maxWidth - pillW).coerceAtLeast(0.dp)
-                        val v = values[i]
-                        val frac = if (hi > lo && !v.isNaN()) ((v - lo) / (hi - lo)).toFloat().coerceIn(0f, 1f) else 0f
-                        val tint = if (metric == Metric.TEMP || metric == Metric.FEELS) {
-                            SkyColors.temp(toFahrenheit(v, units)).copy(alpha = 0.25f)
-                        } else {
-                            cs.surfaceVariant
-                        }
-                        // Thin guide line leading to the pill
-                        Box(
-                            Modifier
-                                .align(Alignment.CenterStart)
-                                .width(track * frac + 10.dp)
-                                .height(1.dp)
-                                .background(cs.outlineVariant),
-                        )
-                        Box(
-                            Modifier.offset(x = track * frac).width(pillW).fillMaxHeight(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Box(
-                                Modifier
-                                    .clip(CircleShape)
-                                    .background(tint)
-                                    .padding(horizontal = 10.dp, vertical = 4.dp),
-                            ) {
-                                Text(
-                                    metric.format(v, units),
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    color = cs.onSurface,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
         }
     }
 }
@@ -387,7 +270,7 @@ fun MiniTempTimeline(points: List<Pair<String, Double>>, units: Units, modifier:
 
 /** Next 24 hours as a sideways-scrolling row of hour cards: time, icon, the chosen measure, and chance of precipitation. */
 @Composable
-fun HourStrip(hours: List<Hour>, zone: ZoneId, units: Units, metric: Metric) {
+fun HourStrip(hours: List<Hour>, zone: ZoneId, units: Units, metric: Metric, firstIsNow: Boolean = true) {
     val cs = MaterialTheme.colorScheme
     val pill = LocalFrost.current?.pill ?: cs.onSurface.copy(alpha = 0.06f)
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -397,7 +280,7 @@ fun HourStrip(hours: List<Hour>, zone: ZoneId, units: Units, metric: Metric) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(if (i == 0) "Now" else hourLabel(h.time, zone), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = cs.onSurfaceVariant)
+                Text(if (i == 0 && firstIsNow) "Now" else hourLabel(h.time, zone), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = cs.onSurfaceVariant)
                 WeatherIcon(h.icon, Modifier.size(28.dp), bg = Color.Transparent)
                 Text(metric.format(metric.value(h), units), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 Row(verticalAlignment = Alignment.CenterVertically) {

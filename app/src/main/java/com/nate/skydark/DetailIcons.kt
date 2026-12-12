@@ -8,6 +8,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -16,7 +17,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /** Small glyphs for the "Right now" details, drawn in code in the same palette as the weather icons. */
-enum class DetailIcon { WIND, GUSTS, HUMIDITY, DEW, UV, VISIBILITY, PRESSURE, CLOUD, SUNRISE, SUNSET, STORM }
+enum class DetailIcon { WIND, GUSTS, HUMIDITY, DEW, UV, VISIBILITY, PRESSURE, CLOUD, SUNRISE, SUNSET, STORM, MOON }
 
 private val Teal = Color(0xFF5FAFC4)
 private val TealDeep = Color(0xFF3A8FA6)
@@ -49,6 +50,12 @@ fun DetailGlyph(icon: DetailIcon, modifier: Modifier = Modifier) {
                 line(SkyColors.rain, s * 0.18f, s * 0.88f, s * 0.82f, s * 0.88f, w)
             }
             DetailIcon.UV -> sun(Offset(s * 0.5f, s * 0.5f), s * 0.18f, SkyColors.sun, w)
+            DetailIcon.MOON -> {
+                // Crescent: a disc with an offset disc cut out of it.
+                val disc = Path().apply { addOval(Rect(Offset(s * 0.5f, s * 0.5f), s * 0.38f)) }
+                val bite = Path().apply { addOval(Rect(Offset(s * 0.72f, s * 0.36f), s * 0.32f)) }
+                drawPath(Path.combine(PathOperation.Difference, disc, bite), Color(0xFFE8C766))
+            }
             DetailIcon.VISIBILITY -> {
                 val eye = Path().apply {
                     moveTo(s * 0.08f, s * 0.5f)

@@ -116,6 +116,11 @@ class Prefs(ctx: Context) {
         get() = sp.getString("gps_place", null)?.let { runCatching { Place.fromJson(JSONObject(it)) }.getOrNull() }
         set(v) = sp.edit().putString("gps_place", v?.toJson()?.toString()).apply()
 
+    /** Cache key of the stored "yesterday" reply, so the previous day's copy can be dropped. */
+    var yesterdayKey: String
+        get() = sp.getString("yesterday_key", "") ?: ""
+        set(v) = sp.edit().putString("yesterday_key", v).apply()
+
     fun cache(key: String): Pair<Long, String>? {
         val json = sp.getString("cache_json_$key", null) ?: return null
         return sp.getLong("cache_time_$key", 0L) to json

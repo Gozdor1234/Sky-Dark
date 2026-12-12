@@ -207,3 +207,25 @@ fun compass(bearing: Double): String {
 }
 
 fun toFahrenheit(v: Double, units: Units): Double = if (units.celsius) v * 9 / 5 + 32 else v
+
+/** Moon phase (0..1, 0 = new) from the forecast, or worked out from the date if it's missing. */
+fun moonPhaseAt(fromForecast: Double, epochSec: Long): Double {
+    if (!fromForecast.isNaN()) return fromForecast
+    // Days since a known new moon (6 Jan 2000 18:14 UTC), over the average synodic month.
+    val days = (epochSec - 947_182_440L) / 86_400.0
+    return ((days / 29.530588853) % 1.0 + 1.0) % 1.0
+}
+
+fun moonPhaseName(p: Double): String = when {
+    p < 0.03 || p > 0.97 -> "New Moon"
+    p < 0.22 -> "Waxing Crescent"
+    p < 0.28 -> "First Quarter"
+    p < 0.47 -> "Waxing Gibbous"
+    p < 0.53 -> "Full Moon"
+    p < 0.72 -> "Waning Gibbous"
+    p < 0.78 -> "Last Quarter"
+    else -> "Waning Crescent"
+}
+
+/** Share of the moon's face that's lit, 0..1. */
+fun moonLit(p: Double): Double = (1 - kotlin.math.cos(2 * Math.PI * p)) / 2

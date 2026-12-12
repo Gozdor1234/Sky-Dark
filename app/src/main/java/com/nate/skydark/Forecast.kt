@@ -63,6 +63,8 @@ data class Day(
     val wind: Double,
     val uv: Double,
     val humidity: Double,
+    /** 0 = new, 0.25 = first quarter, 0.5 = full, 0.75 = last quarter. */
+    val moonPhase: Double,
 )
 
 data class Alert(
@@ -100,6 +102,11 @@ data class Forecast(
 
 object PirateWeather {
     const val SIGNUP_URL = "https://pirate-weather.apiable.io"
+
+    /** Historic ("Time Machine") request: the forecast as it stood at [time] (Unix seconds). */
+    fun pastUrl(key: String, lat: Double, lon: Double, units: Units, time: Long): String =
+        "https://timemachine.pirateweather.net/forecast/${key.trim()}/$lat,$lon,$time" +
+            "?units=${units.code}&exclude=minutely,alerts&version=2"
 
     fun url(key: String, lat: Double, lon: Double, units: Units): String =
         "https://api.pirateweather.net/forecast/${key.trim()}/$lat,$lon" +
@@ -153,6 +160,7 @@ object PirateWeather {
                 wind = it.num("windSpeed"),
                 uv = it.num("uvIndex"),
                 humidity = it.num("humidity"),
+                moonPhase = it.num("moonPhase"),
             )
         }
         val alerts = root.optJSONArray("alerts").objects().map {

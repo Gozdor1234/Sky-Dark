@@ -149,7 +149,7 @@ fun ForecastScreen(
                 item { Notice(msg, "Try again") { vm.refresh(force = true) } }
             }
             if (f != null) {
-                item { Hero(f) }
+                item { Hero(f, vm.yesterday) }
                 items(f.alerts) { AlertCard(it, f) }
                 // Only shown while rain or snow is expected in the next 3 hours; otherwise Next 24 hours moves up.
                 if (precipComing(f)) item { NextHour(f) }
@@ -166,7 +166,7 @@ fun ForecastScreen(
                     }
                 }
                 item {
-                    Week(f, expandedDay, metric, onToggle = { expandedDay = if (expandedDay == it) -1 else it })
+                    Week(f, expandedDay, onToggle = { expandedDay = if (expandedDay == it) -1 else it })
                 }
                 item {
                     // Tap for the sunrise and sunset page.
@@ -210,7 +210,7 @@ private fun Notice(text: String, action: String, onAction: () -> Unit) {
 }
 
 @Composable
-private fun Hero(f: Forecast) {
+private fun Hero(f: Forecast, yesterday: Yesterday?) {
     val c = f.current
     val today = f.daily.firstOrNull()
     val cs = MaterialTheme.colorScheme
@@ -239,6 +239,7 @@ private fun Hero(f: Forecast) {
         if (line.isNotBlank()) {
             Text(line, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp))
         }
+        yesterday?.lines(f)?.forEach { Text(it, fontSize = 14.sp, color = cs.onSurfaceVariant) }
     }
 }
 
@@ -429,7 +430,7 @@ private fun PrecipGraph(m: List<Minute>, modifier: Modifier) {
 }
 
 @Composable
-private fun Week(f: Forecast, expanded: Int, metric: Metric, onToggle: (Int) -> Unit) {
+private fun Week(f: Forecast, expanded: Int, onToggle: (Int) -> Unit) {
     val cs = MaterialTheme.colorScheme
     val lows = f.daily.map { it.low }.filter { !it.isNaN() }
     val highs = f.daily.map { it.high }.filter { !it.isNaN() }
@@ -457,7 +458,7 @@ private fun Week(f: Forecast, expanded: Int, metric: Metric, onToggle: (Int) -> 
                     RangeBar(d.low, d.high, weekLow, weekHigh, f.units, Modifier.weight(1f))
                 }
                 AnimatedVisibility(expanded == i) {
-                    DayDetail(f, d, metric)
+                    DayDetail(f, d)
                 }
                 if (i < f.daily.lastIndex) HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.6f))
             }
@@ -466,7 +467,9 @@ private fun Week(f: Forecast, expanded: Int, metric: Metric, onToggle: (Int) -> 
 }
 
 @Composable
-private fun DayDetail(f: Forecast, d: Day, metric: Metric) {
+private fun DayDetail(f: Forecast, d: Day) {
+    // Each opened day has its own measure picker, like Next 24 hours.
+    var metric by rememberSaveable(d.time) { mutableStateOf(Metric.TEMP) }
     val cs = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().padding(bottom = 12.dp, top = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(longDayLabel(d.time, f.zone), fontWeight = FontWeight.SemiBold)
@@ -477,9 +480,12 @@ private fun DayDetail(f: Forecast, d: Day, metric: Metric) {
             Stat("Wind", if (d.wind.isNaN()) "--" else "${d.wind.roundToInt()} ${f.units.windUnit}")
             Stat("UV", if (d.uv.isNaN()) "--" else "${d.uv.roundToInt()}")
         }
-        val well = if (LocalModern.current) Modifier.neuInset(modernPalette, 12.dp) else Modifier.clip(RoundedCornerShape(12.dp)).background(cs.background)
-        Box(Modifier.fillMaxWidth().then(well).padding(10.dp)) {
-            Timeline(f.hoursOn(d), f.zone, f.units, metric, startsNow = false)
+        MetricChips(metric) { metric = it }
+        val hours = f.hoursOn(d)
+        if (hours.isEmpty()) {
+            Text("Hourly detail isn't available for this day.", fontSize = 14.sp, color = cs.onSurfaceVariant)
+        } else {
+            HourStrip(hours, f.zone, f.units, metric, firstIsNow = false)
         }
     }
 }
@@ -492,7 +498,7 @@ private fun Stat(label: String, value: String) {
     }
 }
 
-private data class Cell(val label: String, val value: String, val icon: DetailIcon, val kind: DetailKind)
+private data class Cell(val label: String, val value: String, val icon: DetailIcon, val kind: DetailKind?)
 
 @Composable
 private fun Details(f: Forecast, onOpen: (DetailKind) -> Unit) {
@@ -513,6 +519,10 @@ private fun Details(f: Forecast, onOpen: (DetailKind) -> Unit) {
             add(Cell("Sunrise", clockLabel(today.sunrise, f.zone), DetailIcon.SUNRISE, DetailKind.SUN))
             add(Cell("Sunset", clockLabel(today.sunset, f.zone), DetailIcon.SUNSET, DetailKind.SUN))
         }
+        if (today != null) {
+            val phase = moonPhaseAt(today.moonPhase, System.currentTimeMillis() / 1000)
+            add(Cell("Moon Phase", "${moonPhaseName(phase)} · ${(moonLit(phase) * 100).roundToInt()}%", DetailIcon.MOON, null))
+        }
         if (!c.stormDist.isNaN() && c.stormDist > 0) {
             add(Cell("Nearest Storm", "${c.stormDist.roundToInt()} ${u.distUnit} ${compass(c.stormBearing)}".trim(), DetailIcon.STORM, DetailKind.STORM))
         }
@@ -524,7 +534,9 @@ private fun Details(f: Forecast, onOpen: (DetailKind) -> Unit) {
                 row.forEach { (label, value, icon, kind) ->
                     // Each item opens its detail page.
                     Row(
-                        Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { onOpen(kind) }.padding(vertical = 4.dp),
+                        Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                            .then(if (kind != null) Modifier.clickable { onOpen(kind) } else Modifier)
+                            .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         DetailGlyph(icon, Modifier.size(24.dp))
