@@ -189,7 +189,7 @@ fun ForecastScreen(
 }
 
 /** Big current temperature: Google Sans Flex (SIL OFL), rounded, SemiBold, digits only. */
-private val TempFont = FontFamily(Font(R.font.temp_display, FontWeight.SemiBold))
+internal val TempFont = FontFamily(Font(R.font.temp_display, FontWeight.SemiBold))
 
 private fun updatedLabel(t: Long): String {
     val mins = ((System.currentTimeMillis() - t) / 60_000).toInt()
