@@ -6,29 +6,28 @@ import kotlin.math.roundToInt
 
 /** Yesterday's temperature at this same time of day, and yesterday's high, for the "vs yesterday" lines. */
 data class Yesterday(val tempThen: Double, val high: Double) {
-    /** One or two short lines comparing today with yesterday. */
-    fun lines(f: Forecast): List<String> {
-        val out = mutableListOf<String>()
+    /** One short line comparing today with yesterday, e.g. "3° colder than this time yesterday · high 4° warmer". */
+    fun line(f: Forecast): String? {
+        val parts = mutableListOf<String>()
         val d = f.current.temp - tempThen
         if (!d.isNaN()) {
             val n = abs(d).roundToInt()
-            out += when {
-                n == 0 -> "About the same as this time yesterday."
-                d > 0 -> "$n° warmer than this time yesterday."
-                else -> "$n° colder than this time yesterday."
+            parts += when {
+                n == 0 -> "Same as this time yesterday"
+                d > 0 -> "$n° warmer than this time yesterday"
+                else -> "$n° colder than this time yesterday"
             }
         }
-        val todayHigh = f.daily.firstOrNull()?.high ?: Double.NaN
-        val dh = todayHigh - high
+        val dh = (f.daily.firstOrNull()?.high ?: Double.NaN) - high
         if (!dh.isNaN()) {
             val n = abs(dh).roundToInt()
-            out += when {
-                n == 0 -> "Today's high is about the same as yesterday's ${deg(high)}."
-                dh > 0 -> "Today's high is $n° warmer than yesterday's ${deg(high)}."
-                else -> "Today's high is $n° colder than yesterday's ${deg(high)}."
+            parts += when {
+                n == 0 -> "same high"
+                dh > 0 -> "high $n° warmer"
+                else -> "high $n° colder"
             }
         }
-        return out
+        return parts.joinToString(" · ").replaceFirstChar { it.uppercase() }.ifEmpty { null }
     }
 
     companion object {

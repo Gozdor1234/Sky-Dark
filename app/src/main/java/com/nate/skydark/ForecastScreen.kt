@@ -239,7 +239,9 @@ private fun Hero(f: Forecast, yesterday: Yesterday?) {
         if (line.isNotBlank()) {
             Text(line, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp))
         }
-        yesterday?.lines(f)?.forEach { Text(it, fontSize = 14.sp, color = cs.onSurfaceVariant) }
+        yesterday?.line(f)?.let {
+            Text(it, fontSize = 12.sp, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
