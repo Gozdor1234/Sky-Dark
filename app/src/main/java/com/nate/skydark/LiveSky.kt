@@ -20,19 +20,20 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /** What the live background shows: the current conditions, day or night. */
-enum class SkyScene(val top: Long, val bottom: Long, val darkCards: Boolean) {
-    CLEAR_DAY(0xFF3F8EDB, 0xFF8EC5F0, false),
-    PARTLY_DAY(0xFF4F95D6, 0xFF9CC6EC, false),
-    CLOUDY_DAY(0xFF6A8099, 0xFF9DADC0, false),
-    RAIN_DAY(0xFF4A5A70, 0xFF7D8DA2, false),
-    SNOW_DAY(0xFF6F98C4, 0xFFB9CDE3, false),
-    FOG_DAY(0xFF6E7C8C, 0xFF98A3B0, false),
-    CLEAR_NIGHT(0xFF0B1630, 0xFF27385E, true),
-    CLOUDY_NIGHT(0xFF1A2333, 0xFF3A4659, true),
-    RAIN_NIGHT(0xFF161E2B, 0xFF333E50, true),
-    SNOW_NIGHT(0xFF24344F, 0xFF4A5B76, true),
-    FOG_NIGHT(0xFF262E3A, 0xFF46505E, true),
-    STORM(0xFF23263B, 0xFF46475F, true),
+/** [accent] colors buttons and highlights (e.g. the radar controls) to match the scene. */
+enum class SkyScene(val top: Long, val bottom: Long, val darkCards: Boolean, val accent: Long) {
+    CLEAR_DAY(0xFF3F8EDB, 0xFF8EC5F0, false, 0xFF1F6FB8),
+    PARTLY_DAY(0xFF4F95D6, 0xFF9CC6EC, false, 0xFF2A73B0),
+    CLOUDY_DAY(0xFF6A8099, 0xFF9DADC0, false, 0xFF4E6A86),
+    RAIN_DAY(0xFF4A5A70, 0xFF7D8DA2, false, 0xFF3B5674),
+    SNOW_DAY(0xFF6F98C4, 0xFFB9CDE3, false, 0xFF3D79B0),
+    FOG_DAY(0xFF6E7C8C, 0xFF98A3B0, false, 0xFF5D6B7B),
+    CLEAR_NIGHT(0xFF0B1630, 0xFF27385E, true, 0xFF4A6FC4),
+    CLOUDY_NIGHT(0xFF1A2333, 0xFF3A4659, true, 0xFF5A7090),
+    RAIN_NIGHT(0xFF161E2B, 0xFF333E50, true, 0xFF4F6A8E),
+    SNOW_NIGHT(0xFF24344F, 0xFF4A5B76, true, 0xFF5B86C0),
+    FOG_NIGHT(0xFF262E3A, 0xFF46505E, true, 0xFF66768A),
+    STORM(0xFF23263B, 0xFF46475F, true, 0xFF7A5FC0),
 }
 
 /** Scene for the current conditions; night uses the icon, else today's sunrise and sunset. */

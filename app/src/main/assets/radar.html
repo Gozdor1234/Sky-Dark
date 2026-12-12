@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <link rel="stylesheet" href="maplibre-gl.css">
 <style>
-  :root { --bg: #e7e4df; --panel: rgba(255,255,255,0.95); --text: #181c22; --muted: #5b6472; --accent: #2e6bd1; --tick: #c9cdd4; }
-  body.dark { --bg: #1b2230; --panel: rgba(35,44,59,0.95); --text: #e8ecf2; --muted: #bfc8d6; --accent: #8ab4f8; --tick: #3f4a5c; }
+  :root { --bg: #e7e4df; --panel: rgba(255,255,255,0.95); --text: #181c22; --muted: #5b6472; --accent: #2e6bd1; --tick: #c9cdd4;
+    --on-accent: #fff; --track: rgba(46,107,209,0.10); }
+  body.dark { --bg: #1b2230; --panel: rgba(35,44,59,0.95); --text: #e8ecf2; --muted: #bfc8d6; --accent: #8ab4f8; --tick: #3f4a5c;
+    --on-accent: #0b1f44; --track: rgba(138,180,248,0.12); }
   html, body { margin: 0; height: 100%; background: var(--bg); font-family: sans-serif; color: var(--text); overflow: hidden; }
   #map { position: absolute; inset: 0; background: var(--bg); }
   .seg {
@@ -17,8 +19,7 @@
     border: none; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600;
     padding: 6px 14px; border-radius: 15px;
   }
-  .seg button.on { background: var(--accent); color: #fff; }
-  body.dark .seg button.on { color: #0b1f44; }
+  .seg button.on { background: var(--accent); color: var(--on-accent); }
   .legend {
     position: absolute; top: 56px; left: 10px; z-index: 5; background: var(--panel); border-radius: 10px;
     padding: 6px 8px; font-size: 10px; color: var(--muted); display: flex; flex-direction: column; gap: 3px;
@@ -27,19 +28,28 @@
     background: linear-gradient(90deg, #9ed9cf, #7dcfb0, #5dbe6a, #a8d44a, #f2de4b, #f4a63b, #e5553a, #c0303a); }
   .legend .ends { display: flex; justify-content: space-between; }
   .bar {
-    position: absolute; left: 10px; right: 10px; bottom: 34px; z-index: 5;
-    background: var(--panel); border-radius: 16px; padding: 10px 12px 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.18);
+    position: absolute; left: 10px; right: 10px; bottom: 30px; z-index: 5;
+    background: var(--panel); border-radius: 26px; padding: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.18);
   }
   .row { display: flex; align-items: center; gap: 10px; }
-  #play {
-    width: 36px; height: 36px; border-radius: 18px; border: none; flex: none;
-    background: var(--accent); color: #fff; font-size: 14px; line-height: 36px; padding: 0;
+  /* Round filled buttons either side of a filled time pill (colors follow the weather when tinted). */
+  #play, #now {
+    width: 46px; height: 46px; border-radius: 50%; border: none; flex: none; padding: 0;
+    background: var(--accent); color: var(--on-accent); box-shadow: 0 2px 6px rgba(0,0,0,0.18);
   }
-  body.dark #play { color: #0b1f44; }
-  #time { flex: 1; text-align: center; font-size: 15px; font-weight: 700; }
-  #kind { display: block; font-size: 11px; font-weight: 500; color: var(--muted); }
-  #now { border: none; background: none; color: var(--accent); font-size: 14px; font-weight: 700; padding: 6px 4px; }
-  #slider { width: 100%; margin: 8px 0 2px; accent-color: var(--accent); }
+  #play { font-size: 16px; }
+  #now { font-size: 12px; font-weight: 800; letter-spacing: 0.3px; }
+  #time {
+    flex: 1; text-align: center; font-size: 17px; font-weight: 800; line-height: 1.2;
+    background: var(--accent); color: var(--on-accent); border-radius: 23px; padding: 6px 10px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+  }
+  #kind {
+    display: inline-block; margin-left: 6px; vertical-align: 2px; font-size: 10px; font-weight: 700;
+    padding: 2px 8px; border-radius: 9px; background: rgba(255,255,255,0.24);
+  }
+  .track { margin-top: 10px; background: var(--track); border-radius: 18px; padding: 6px 12px 2px; }
+  #slider { width: 100%; margin: 4px 0 2px; accent-color: var(--accent); }
   .ticks { position: relative; height: 14px; font-size: 9px; color: var(--muted); }
   .ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
   .ticks span.nowtick { color: var(--accent); font-weight: 700; }
@@ -54,11 +64,11 @@
   body.amoled { --bg: #000000; --panel: rgba(14,14,14,0.95); }
   /* Glass style: frosted, translucent panels with a bright hairline edge. */
   body.glass .seg, body.glass .bar, body.glass .legend, body.glass .note {
-    background: rgba(255,255,255,0.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    background: var(--glass-bg, rgba(255,255,255,0.55)); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
     border: 1px solid rgba(255,255,255,0.75); box-shadow: 0 6px 18px rgba(30,58,100,0.18);
   }
   body.glass.dark .seg, body.glass.dark .bar, body.glass.dark .legend, body.glass.dark .note {
-    background: rgba(42,52,69,0.55); border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+    background: var(--glass-bg-dark, rgba(42,52,69,0.55)); border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 6px 18px rgba(0,0,0,0.45);
   }
   body.glass.amoled .seg, body.glass.amoled .bar, body.glass.amoled .legend, body.glass.amoled .note {
     background: rgba(20,20,20,0.6);
@@ -75,10 +85,12 @@
   <div class="row">
     <button id="play" aria-label="Play">&#9654;</button>
     <div id="time">Loading radar...</div>
-    <button id="now">NOW</button>
+    <button id="now" aria-label="Jump to now">Now</button>
   </div>
-  <input type="range" id="slider" min="0" max="0" value="0">
-  <div class="ticks" id="ticks"></div>
+  <div class="track">
+    <input type="range" id="slider" min="0" max="0" value="0">
+    <div class="ticks" id="ticks"></div>
+  </div>
 </div>
 <script src="maplibre-gl.js"></script>
 <script>
@@ -94,6 +106,21 @@
   var pos = 0, raf = null, lastTs = 0, holdUntil = 0, waitSince = 0;
 
   var latestScan = null;   // ISO valid time of the newest finished mosaic, from the app
+
+  // Weather-based accent from the app (null = the theme's own colors). Buttons, the time pill, the
+  // track and the frosted panels all take their color from it.
+  function setTint(hex) {
+    var st = document.body.style;
+    ['--accent', '--on-accent', '--track', '--glass-bg', '--glass-bg-dark'].forEach(function (k) { st.removeProperty(k); });
+    if (!hex) return;
+    var n = parseInt(hex.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
+    var mix = function (c, base, w) { return Math.round(base * (1 - w) + c * w); };
+    st.setProperty('--accent', hex);
+    st.setProperty('--on-accent', '#ffffff');
+    st.setProperty('--track', 'rgba(' + r + ',' + g + ',' + b + ',0.14)');
+    st.setProperty('--glass-bg', 'rgba(' + mix(r, 255, 0.12) + ',' + mix(g, 255, 0.12) + ',' + mix(b, 255, 0.12) + ',0.62)');
+    st.setProperty('--glass-bg-dark', 'rgba(' + mix(r, 27, 0.22) + ',' + mix(g, 34, 0.22) + ',' + mix(b, 48, 0.22) + ',0.62)');
+  }
 
   function init(lat, lon, isDark, isAmoled, isGlass, scan) {
     latestScan = scan || null;

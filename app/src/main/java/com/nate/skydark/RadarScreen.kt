@@ -1,5 +1,6 @@
 package com.nate.skydark
 
+import androidx.compose.runtime.LaunchedEffect
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.MutableContextWrapper
@@ -64,6 +65,9 @@ fun RadarScreen(vm: WeatherViewModel) {
             return@Column
         }
         val (lat, lon) = coords
+        // With the live background on, the map controls take their color from the current weather.
+        val tint = vm.forecast?.takeIf { LocalFrost.current != null }?.let { "#%06X".format(sceneFor(it).accent.toInt() and 0xFFFFFF) }
+        LaunchedEffect(tint) { RadarWebHolder.setTint(tint) }
         val viewKey = "$lat,$lon,$dark,$amoled,$glass"
         key(viewKey) {
             AndroidView(
@@ -86,6 +90,15 @@ private object RadarWebHolder {
     private var view: WebView? = null
     private var key = ""
     private var loadedAt = 0L
+    private var tint: String? = null
+
+    /** Weather accent for the page's controls; applied now and again after every (re)load. */
+    fun setTint(hex: String?) {
+        tint = hex
+        view?.evaluateJavascript(tintJs(), null)
+    }
+
+    private fun tintJs() = "setTint(" + (tint?.let { JSONObject.quote(it) } ?: "null") + ")"
     private const val MAX_AGE_MS = 5 * 60_000L
     private const val PAGE = "https://$ASSET_HOST/assets/radar.html"
 
@@ -133,6 +146,7 @@ private object RadarWebHolder {
                         val scan = RadarWarmup.latestScan()
                         val scanArg = if (scan == null) "null" else JSONObject.quote(scan)
                         view.evaluateJavascript("init($lat, $lon, $dark, $amoled, $glass, $scanArg)", null)
+                        view.evaluateJavascript(tintJs(), null)
                         val init = RadarWarmup.hrrrInit()
                         val arg = if (init == null) "null" else JSONObject.quote(init)
                         view.evaluateJavascript("setForecast($arg)", null)
