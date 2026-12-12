@@ -34,6 +34,18 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
+            android:name=".IconFrost"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_frost"
+            android:roundIcon="@mipmap/ic_launcher_frost">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
             android:name=".IconClassic"
             android:targetActivity=".MainActivity"
             android:enabled="false"

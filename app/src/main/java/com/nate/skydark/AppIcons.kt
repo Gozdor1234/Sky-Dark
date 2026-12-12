@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 /** Launcher icon choices; each is an activity-alias in the manifest. */
 enum class AppIcon(val alias: String, val label: String) {
     SKY("com.nate.skydark.IconSky", "Sky"),
+    FROST("com.nate.skydark.IconFrost", "Frost"),
     CLASSIC("com.nate.skydark.IconClassic", "Classic"),
 }
 

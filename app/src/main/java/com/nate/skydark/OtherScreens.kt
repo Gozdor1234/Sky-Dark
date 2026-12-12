@@ -440,9 +440,14 @@ private fun IconChoice(icon: AppIcon, selected: Boolean, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     val bg = when (icon) {
         AppIcon.SKY -> Brush.verticalGradient(listOf(Color(0xFF3E8ED6), Color(0xFF80B8E6)))
+        AppIcon.FROST -> SolidColor(Color.Transparent)   // its background is an image, drawn below
         AppIcon.CLASSIC -> SolidColor(colorResource(R.color.icon_bg))
     }
-    val fg = if (icon == AppIcon.SKY) R.drawable.ic_launcher_sky_fg else R.drawable.ic_launcher_fg
+    val fg = when (icon) {
+        AppIcon.SKY -> R.drawable.ic_launcher_sky_fg
+        AppIcon.FROST -> R.drawable.ic_launcher_frost_fg
+        AppIcon.CLASSIC -> R.drawable.ic_launcher_fg
+    }
     Column(
         Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -458,6 +463,9 @@ private fun IconChoice(icon: AppIcon, selected: Boolean, onClick: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             // The artwork canvas is 108 units with the visible part in the middle 72, so draw it 1.5x and let the clip crop it.
+            if (icon == AppIcon.FROST) {
+                Image(painterResource(R.drawable.ic_launcher_frost_bg), contentDescription = null, modifier = Modifier.requiredSize(90.dp))
+            }
             Image(painterResource(fg), contentDescription = null, modifier = Modifier.requiredSize(90.dp))
         }
         Text(icon.label, fontSize = 13.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
