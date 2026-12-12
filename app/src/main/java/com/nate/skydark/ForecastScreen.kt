@@ -239,8 +239,18 @@ private fun Hero(f: Forecast, yesterday: Yesterday?) {
         if (line.isNotBlank()) {
             Text(line, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp))
         }
-        yesterday?.line(f)?.let {
-            Text(it, fontSize = 12.sp, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        yesterday?.line(f)?.let { line ->
+            // Normal size; shrinks a step at a time (down to 11 sp) only if it wouldn't fit on one line.
+            var size by remember(line) { mutableStateOf(14f) }
+            Text(
+                line,
+                fontSize = size.sp,
+                color = cs.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                onTextLayout = { if (it.hasVisualOverflow && size > 11f) size -= 1f },
+            )
         }
     }
 }
