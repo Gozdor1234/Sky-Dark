@@ -1,5 +1,6 @@
 package com.nate.skydark
 
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -245,6 +246,7 @@ private fun Hero(f: Forecast, yesterday: Yesterday?) {
             Text(
                 line,
                 fontSize = size.sp,
+                fontStyle = FontStyle.Italic,
                 color = cs.onSurfaceVariant,
                 maxLines = 1,
                 softWrap = false,
