@@ -1,38 +1,26 @@
 package com.nate.skydark
 
-import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import java.io.ByteArrayOutputStream
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * Re-renders a radar tile in the app's own style:
+ * Turns a radar tile into an intensity tile for the radar page:
  * 1. Reads each pixel's NWS-scale color back into a reflectivity value (dBZ).
  * 2. Softens the grid with a blur sized to the data's native cell (~1 km NEXRAD, ~3 km HRRR).
- * 3. Paints it with Sky Dark's palette, fading light returns to translucent and dropping clutter.
+ * 3. Stores dBZ x 3 as one byte per pixel; the page colors it on the GPU.
+ * Raw bytes (not PNG) so neither side spends time encoding and decoding images.
  */
 object RadarPaint {
+    const val SIZE = 256
+
     // Standard NWS reflectivity colors, 5 dBZ apart starting at 5 dBZ. Tile colors sit on or between these.
     private val ref = intArrayOf(
         0x04E9E7, 0x019FF4, 0x0300F4, 0x02FD02, 0x01C501, 0x008E00, 0xFDF802, 0xE5BC00,
         0xFD9500, 0xFD0000, 0xD40000, 0xBC0000, 0xF800FD, 0x9854C6,
     )
     private const val MAX_DIST_SQ = 45f * 45f
-    private const val MIN_DBZ = 8f
-
-    // Sky Dark palette: (dBZ, RGB, alpha). Soft teal for light rain through blue and navy, red, then gold.
-    private val stops = listOf(
-        Triple(8f, 0xA6DFD6, 0.30f),
-        Triple(15f, 0x86D4C9, 0.42f),
-        Triple(22f, 0x5FB8D6, 0.58f),
-        Triple(30f, 0x3A8FD9, 0.72f),
-        Triple(38f, 0x2B4FB8, 0.84f),
-        Triple(46f, 0xC23B5A, 0.90f),
-        Triple(54f, 0xE0452F, 0.95f),
-        Triple(62f, 0xF5C242, 1.00f),
-    )
 
     private val dbzCache = ConcurrentHashMap<Int, Float>()
 
@@ -62,33 +50,6 @@ object RadarPaint {
             else -> 0f // gray clutter or anything else off the scale
         }
     }
-
-    private fun color(v: Float): Int {
-        if (v < MIN_DBZ - 3f) return 0
-        if (v < MIN_DBZ) {
-            // Soft edge just below the cutoff
-            val (_, rgb, a) = stops.first()
-            val alpha = a * (v - (MIN_DBZ - 3f)) / 3f
-            return argb(alpha, rgb)
-        }
-        for (i in 0 until stops.size - 1) {
-            val (d0, c0, a0) = stops[i]
-            val (d1, c1, a1) = stops[i + 1]
-            if (v <= d1) {
-                val t = (v - d0) / (d1 - d0)
-                return argb(a0 + (a1 - a0) * t, mix(c0, c1, t))
-            }
-        }
-        val (_, rgb, a) = stops.last()
-        return argb(a, rgb)
-    }
-
-    private fun mix(c0: Int, c1: Int, t: Float): Int {
-        fun ch(s: Int) = ((c0 shr s and 255) + ((c1 shr s and 255) - (c0 shr s and 255)) * t).roundToInt().coerceIn(0, 255)
-        return (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
-    }
-
-    private fun argb(alpha: Float, rgb: Int): Int = ((alpha.coerceIn(0f, 1f) * 255).roundToInt() shl 24) or (rgb and 0xFFFFFF)
 
     /** Two box-blur passes in each direction (close to a Gaussian), clamping at the tile edge. */
     private fun blur(src: FloatArray, w: Int, h: Int, r: Int): FloatArray {
@@ -123,41 +84,55 @@ object RadarPaint {
     /**
      * @param zoom tile zoom level, used to size the blur to the data's native resolution
      * @param model true for HRRR forecast tiles (~3 km cells), false for NEXRAD (~1 km)
-     * @param gray true = grayscale intensity tile (dBZ x 3) instead of a colored one
-     * @return PNG bytes, or null if the tile couldn't be decoded (caller passes the original through)
+     * @return SIZE x SIZE bytes (dBZ x 3), or null if the tile couldn't be decoded
      */
-    fun repaint(png: ByteArray, zoom: Int, model: Boolean, gray: Boolean = false): ByteArray? {
+    fun intensity(png: ByteArray, zoom: Int, model: Boolean): ByteArray? {
         val src = BitmapFactory.decodeByteArray(png, 0, png.size) ?: return null
         val w = src.width
         val h = src.height
+        if (w != SIZE || h != SIZE) { src.recycle(); return null }
         val px = IntArray(w * h)
         src.getPixels(px, 0, w, 0, 0, w, h)
         src.recycle()
 
+        // Neighboring pixels are usually the same color, so reuse the last lookup.
         val v = FloatArray(w * h)
+        var lastC = px[0]
+        var lastV = if ((lastC ushr 24) < 128) 0f else dbz(lastC and 0xFFFFFF)
         for (i in px.indices) {
             val c = px[i]
-            v[i] = if ((c ushr 24) < 128) 0f else dbz(c and 0xFFFFFF)
+            if (c != lastC) {
+                lastC = c
+                lastV = if ((c ushr 24) < 128) 0f else dbz(c and 0xFFFFFF)
+            }
+            v[i] = lastV
         }
         // Native cell size in tile pixels at this zoom (tile ~ 31,000 km / 2^z wide at mid-latitudes over 256 px).
         val kmPerPx = 120.0 / (1 shl zoom.coerceIn(0, 20))
         val cellPx = (if (model) 3.0 else 1.0) / kmPerPx
         val radius = max(1, (cellPx * 0.6).roundToInt()).coerceAtMost(12)
         val smooth = blur(v, w, h, radius)
+        val out = ByteArray(w * h)
+        for (i in out.indices) out[i] = (smooth[i] * 3f).roundToInt().coerceIn(0, 255).toByte()
+        return out
+    }
 
-        if (gray) {
-            // Intensity tile for the animated radar: gray level = dBZ x 3 (0..85 dBZ), colored on the GPU.
-            for (i in px.indices) {
-                val g = (smooth[i] * 3f).roundToInt().coerceIn(0, 255)
-                px[i] = (0xFF shl 24) or (g shl 16) or (g shl 8) or g
+    /** One quarter of a parent tile ([qx], [qy] = 0 or 1) enlarged to a full tile, smoothly (bilinear). */
+    fun quadrant(parent: ByteArray, qx: Int, qy: Int): ByteArray {
+        val out = ByteArray(SIZE * SIZE)
+        val half = SIZE / 2
+        fun at(x: Int, y: Int) = parent[y * SIZE + x].toInt() and 255
+        for (y in 0 until SIZE) {
+            val sy = (qy * half + (y + 0.5f) / 2f - 0.5f).coerceIn(0f, SIZE - 1f)
+            val y0 = sy.toInt(); val y1 = (y0 + 1).coerceAtMost(SIZE - 1); val fy = sy - y0
+            for (x in 0 until SIZE) {
+                val sx = (qx * half + (x + 0.5f) / 2f - 0.5f).coerceIn(0f, SIZE - 1f)
+                val x0 = sx.toInt(); val x1 = (x0 + 1).coerceAtMost(SIZE - 1); val fx = sx - x0
+                val top = at(x0, y0) + (at(x1, y0) - at(x0, y0)) * fx
+                val bot = at(x0, y1) + (at(x1, y1) - at(x0, y1)) * fx
+                out[y * SIZE + x] = (top + (bot - top) * fy).roundToInt().toByte()
             }
-        } else {
-            for (i in px.indices) px[i] = color(smooth[i])
         }
-        val out = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
-        val bytes = ByteArrayOutputStream(64 * 1024)
-        out.compress(Bitmap.CompressFormat.PNG, 100, bytes)
-        out.recycle()
-        return bytes.toByteArray()
+        return out
     }
 }

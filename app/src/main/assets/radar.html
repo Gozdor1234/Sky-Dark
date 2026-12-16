@@ -100,9 +100,9 @@
   // Radar tiles are spread over a few host names so the WebView fetches more of them in parallel.
   var TILE_HOSTS = ['a', 'b', 'c', 'd'].map(function (h) { return 'https://' + h + '.appassets.androidplatform.net'; });
   var MIN_PER_SEC = 25;      // minutes of weather shown per second of playback
-  var FRAMES_LOADING = 2;    // frames downloading at once
+  var FRAMES_LOADING = 4;    // frames downloading at once
   var MAX_TILES = 42;        // tile budget for one frame of the visible area
-  var map = null, ready = false, dark = false, satellite = false, labelPaint = {};
+  var map = null, ready = false, styleReady = false, dark = false, satellite = false, labelPaint = {};
   var frames = [], nowIdx = 0, pendingForecast, haveForecast = false;
   var pos = 0, raf = null, lastTs = 0, holdUntil = 0, waitSince = 0;
 
@@ -142,16 +142,20 @@
     var dot = document.createElement('div'); dot.className = 'pin';
     new maplibregl.Marker({ element: dot }).setLngLat([lon, lat]).addTo(map);
     map.on('moveend', viewChanged);
+    map.on('resize', viewChanged);
+    // Radar downloads start right away; they don't need the base map, which loads alongside.
+    ready = true;
+    buildObserved();
+    if (pendingForecast !== undefined) { var p = pendingForecast; pendingForecast = undefined; setForecast(p); }
+    viewChanged();
     map.on('load', function () {
-      ready = true;
+      styleReady = true;
       map.addLayer(radarLayer, firstLabelLayer());
-      buildObserved();
-      if (pendingForecast !== undefined) { var p = pendingForecast; pendingForecast = undefined; setForecast(p); }
-      viewChanged();
+      map.triggerRepaint();
     });
     window.addEventListener('resize', function () { map.resize(); });
     setTimeout(function () { map.resize(); }, 300);
-    setTimeout(function () { if (!ready) showError("Couldn't load the map. Check your connection and reopen this tab."); }, 15000);
+    setTimeout(function () { if (!styleReady) showError("Couldn't load the map. Check your connection and reopen this tab."); }, 15000);
   }
 
   function firstLabelLayer() {
@@ -219,7 +223,8 @@
 
   function wantedGrid() {
     var b = map.getBounds();
-    var z = Math.max(3, Math.min(9, Math.round(map.getZoom() + 1.5)));
+    // About one tile pixel per screen point: radar data is ~1 km, so finer tiles only add downloads.
+    var z = Math.max(3, Math.min(9, Math.round(map.getZoom() + 0.5)));
     for (;;) {
       var n = 1 << z;
       var padX = (b.getEast() - b.getWest()) * 0.15;
@@ -269,11 +274,12 @@
     }
   }
 
-  // One tile as an ImageBitmap, retried a couple of times; null if it still fails.
+  // One tile as raw intensity bytes (256 x 256, one byte per pixel from the app), retried a
+  // couple of times; null if it still fails.
   function fetchTile(url, tries) {
     return fetch(url)
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
-      .then(function (b) { return createImageBitmap(b); })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+      .then(function (b) { if (b.byteLength !== 65536) throw new Error('bad tile'); return new Uint8Array(b); })
       .catch(function () {
         if (tries <= 1) return null;
         return new Promise(function (res) { setTimeout(res, 700); }).then(function () { return fetchTile(url, tries - 1); });
@@ -282,23 +288,26 @@
 
   function tileUrl(g, f, tx, ty, k) {
     var n = 1 << g.z, wx = ((tx % n) + n) % n;
-    return TILE_HOSTS[k % TILE_HOSTS.length] + '/iemv/' + f.layer + '/' + g.z + '/' + wx + '/' + ty + '.png';
+    return TILE_HOSTS[k % TILE_HOSTS.length] + '/iemv/' + f.layer + '/' + g.z + '/' + wx + '/' + ty + '.raw';
+  }
+
+  // Copy one tile's rows into the frame image.
+  function putTile(g, lum, tx, ty, px) {
+    var ox = (tx - g.x0) * 256, oy = (ty - g.y0) * 256;
+    for (var y = 0; y < 256; y++) lum.set(px.subarray(y * 256, y * 256 + 256), (oy + y) * g.W + ox);
   }
 
   function loadFrame(g, f) {
     g.data[f.layer] = 'loading';
     loading++;
-    var canvas = document.createElement('canvas');
-    canvas.width = g.W; canvas.height = g.H;
-    var ctx = canvas.getContext('2d', { willReadFrequently: true });
+    var lum = new Uint8Array(g.W * g.H);
     var jobs = [], missing = [], k = 0;
     for (var ty = g.y0; ty < g.y0 + g.ny; ty++) {
       for (var tx = g.x0; tx < g.x0 + g.nx; tx++) {
         (function (tx, ty) {
-          jobs.push(fetchTile(tileUrl(g, f, tx, ty, k++), 3).then(function (img) {
-            if (!img) { missing.push([tx, ty]); return; }
-            ctx.drawImage(img, (tx - g.x0) * 256, (ty - g.y0) * 256);
-            if (img.close) img.close();
+          jobs.push(fetchTile(tileUrl(g, f, tx, ty, k++), 3).then(function (px) {
+            if (!px) { missing.push([tx, ty]); return; }
+            putTile(g, lum, tx, ty, px);
           }));
         })(tx, ty);
       }
@@ -306,9 +315,6 @@
     Promise.all(jobs).then(function () {
       loading--;
       if (g.retired) { pump(); return; }
-      var px = ctx.getImageData(0, 0, g.W, g.H).data;
-      var lum = new Uint8Array(g.W * g.H);
-      for (var i = 0, j = 0; i < lum.length; i++, j += 4) lum[i] = px[j];
       g.data[f.layer] = lum;
       // Tiles that still failed get another try in a few seconds, then patched in place.
       if (missing.length) setTimeout(function () { patchFrame(g, f, missing, 1); }, 4000);
@@ -319,17 +325,11 @@
 
   function patchFrame(g, f, tiles, round) {
     if (g.retired || !(g.data[f.layer] instanceof Uint8Array)) return;
-    var still = [], one = document.createElement('canvas');
-    one.width = one.height = 256;
-    var c1 = one.getContext('2d', { willReadFrequently: true });
+    var still = [];
     Promise.all(tiles.map(function (t, k) {
-      return fetchTile(tileUrl(g, f, t[0], t[1], k), 2).then(function (img) {
-        if (!img) { still.push(t); return; }
-        c1.clearRect(0, 0, 256, 256); c1.drawImage(img, 0, 0);
-        if (img.close) img.close();
-        var px = c1.getImageData(0, 0, 256, 256).data, lum = g.data[f.layer];
-        var ox = (t[0] - g.x0) * 256, oy = (t[1] - g.y0) * 256;
-        for (var y = 0; y < 256; y++) for (var x = 0; x < 256; x++) lum[(oy + y) * g.W + ox + x] = px[(y * 256 + x) * 4];
+      return fetchTile(tileUrl(g, f, t[0], t[1], k), 2).then(function (px) {
+        if (!px) { still.push(t); return; }
+        putTile(g, g.data[f.layer], t[0], t[1], px);
       });
     })).then(function () {
       if (g.retired) return;
@@ -535,7 +535,7 @@
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
       return t;
     },
-    // Frame textures are made on demand and only the last few are kept, to stay light on memory.
+    // Frame textures are kept for the whole set of frames, so looping never re-uploads them.
     frameTex: function (gl, g, f) {
       var t = g.tex[f.layer];
       if (t && g.stale && g.stale[f.layer]) {
@@ -546,7 +546,7 @@
       if (!t) {
         t = g.tex[f.layer] = this.texture(gl, gl.LUMINANCE, g.W, g.H, g.data[f.layer]);
         g.texOrder.push(f.layer);
-        while (g.texOrder.length > 10) {
+        while (g.texOrder.length > 32) {
           var old = g.texOrder.shift();
           if (g.tex[old]) { gl.deleteTexture(g.tex[old]); delete g.tex[old]; }
         }
@@ -589,8 +589,17 @@
       gl.uniform2f(this.loc.size, g.W, g.H);
       gl.uniform1f(this.loc.enc, FLOW_ENC);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      // Upload one more loaded frame per draw (nearest the slider first), so playback never stalls
+      // on a texture upload; keep drawing until they're all on the GPU.
+      var next = framesNeedingTex(g)[0];
+      if (next) { this.frameTex(gl, g, next); map.triggerRepaint(); }
     }
   };
+
+  function framesNeedingTex(g) {
+    return frames.filter(function (f) { return isLoaded(f, g) && !g.tex[f.layer]; })
+      .sort(function (a, b) { return Math.abs(frames.indexOf(a) - pos) - Math.abs(frames.indexOf(b) - pos); });
+  }
 
   // Which two frames to blend, and how far between them. Falls back to the closest loaded frame
   // so the radar never blinks out while data is still arriving.
@@ -693,7 +702,7 @@
 
   // Satellite imagery sits under the radar; labels switch to light text for contrast.
   function setSatellite(on) {
-    if (!ready || on === satellite) return;
+    if (!styleReady || on === satellite) return;
     satellite = on;
     document.getElementById('bSat').className = on ? 'on' : '';
     document.getElementById('bMap').className = on ? '' : 'on';
