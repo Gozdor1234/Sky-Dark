@@ -258,9 +258,9 @@ fun accumAhead(f: Forecast, hours: Int, nowSec: Long = System.currentTimeMillis(
 fun Accum.hasSnow(u: Units) = snow >= (if (u == Units.US) 0.05 else 0.1)
 fun Accum.hasRain(u: Units) = rain >= (if (u == Units.US) 0.005 else 0.01)
 
-/** "0.4 in" / "1.2 cm" for snow; "0.12 in" / "3.0 mm" for rain (rain reads better in mm than cm). */
+/** "0.4in" / "1.2cm" for snow; "0.12in" / "3.0mm" for rain (rain reads better in mm than cm). */
 fun snowAmount(v: Double, u: Units): String =
-    if (u == Units.US) (if (v < 0.1) "<0.1 in" else "%.1f in".format(v)) else (if (v < 0.1) "<0.1 cm" else "%.1f cm".format(v))
+    if (u == Units.US) (if (v < 0.1) "<0.1in" else "%.1fin".format(v)) else (if (v < 0.1) "<0.1cm" else "%.1fcm".format(v))
 
 fun rainAmount(v: Double, u: Units): String =
-    if (u == Units.US) (if (v < 0.01) "<0.01 in" else "%.2f in".format(v)) else (if (v * 10 < 0.1) "<0.1 mm" else "%.1f mm".format(v * 10))
+    if (u == Units.US) (if (v < 0.01) "<0.01in" else "%.2fin".format(v)) else (if (v * 10 < 0.1) "<0.1mm" else "%.1fmm".format(v * 10))
