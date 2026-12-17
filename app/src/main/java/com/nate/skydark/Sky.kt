@@ -229,3 +229,38 @@ fun moonPhaseName(p: Double): String = when {
 
 /** Share of the moon's face that's lit, 0..1. */
 fun moonLit(p: Double): Double = (1 - kotlin.math.cos(2 * Math.PI * p)) / 2
+
+/** Expected snow and rain (+ice) for a period; amounts in inches (US) or cm, as the API gives them. */
+data class Accum(val snow: Double, val rain: Double)
+
+private fun Double.orZero() = if (isNaN()) 0.0 else this
+
+/**
+ * Snow and rain expected from now through the next [hours] hours, from the hourly forecast. The hour
+ * already under way only counts for the part that's left.
+ */
+fun accumAhead(f: Forecast, hours: Int, nowSec: Long = System.currentTimeMillis() / 1000): Accum {
+    val end = nowSec + hours * 3600L
+    var snow = 0.0
+    var rain = 0.0
+    for (h in f.hourly) {
+        val from = maxOf(h.time, nowSec)
+        val to = minOf(h.time + 3600, end)
+        if (to <= from) continue
+        val share = (to - from) / 3600.0
+        snow += h.snow.orZero() * share
+        rain += (h.rain.orZero() + h.ice.orZero()) * share
+    }
+    return Accum(snow, rain)
+}
+
+/** Amounts small enough to leave out (a trace). */
+fun Accum.hasSnow(u: Units) = snow >= (if (u == Units.US) 0.05 else 0.1)
+fun Accum.hasRain(u: Units) = rain >= (if (u == Units.US) 0.005 else 0.01)
+
+/** "0.4 in" / "1.2 cm" for snow; "0.12 in" / "3.0 mm" for rain (rain reads better in mm than cm). */
+fun snowAmount(v: Double, u: Units): String =
+    if (u == Units.US) (if (v < 0.1) "<0.1 in" else "%.1f in".format(v)) else (if (v < 0.1) "<0.1 cm" else "%.1f cm".format(v))
+
+fun rainAmount(v: Double, u: Units): String =
+    if (u == Units.US) (if (v < 0.01) "<0.01 in" else "%.2f in".format(v)) else (if (v * 10 < 0.1) "<0.1 mm" else "%.1f mm".format(v * 10))

@@ -1,5 +1,6 @@
 package com.nate.skydark
 
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.TextStyle
@@ -212,8 +213,9 @@ fun MiniTempTimeline(points: List<Pair<String, Double>>, units: Units, modifier:
     val hi = maxOf(ok.maxOrNull() ?: 1.0, lo + 6.0)
     val frost = LocalFrost.current != null
     // Text boxes trimmed to the glyphs, so labels and numbers sit exactly on the row's center line.
-    val tight = TextStyle(
-        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
+    // (Merged into the current style so the text shadow over the live sky carries through.)
+    val tight = LocalTextStyle.current.merge(
+        TextStyle(lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both)),
     )
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         points.forEach { (label, v) ->
@@ -246,7 +248,8 @@ fun MiniTempTimeline(points: List<Pair<String, Double>>, units: Units, modifier:
                             .clip(CircleShape)
                             .background(
                                 // Frosted over the live sky; temperature-tinted on the normal themes.
-                                if (frost) Color.White.copy(alpha = 0.2f)
+                                // A light dark tint, so the pill shows against white clouds as well as blue sky.
+                                if (frost) Color(0xFF0E1626).copy(alpha = 0.22f)
                                 else SkyColors.temp(toFahrenheit(v, units)).copy(alpha = 0.25f),
                             ),
                         contentAlignment = Alignment.Center,

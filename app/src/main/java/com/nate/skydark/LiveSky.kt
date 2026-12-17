@@ -1,5 +1,7 @@
 package com.nate.skydark
 
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.material3.Typography
 import androidx.compose.foundation.Canvas
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -106,9 +108,24 @@ fun LiveSkyColors(scene: SkyScene?, content: @Composable () -> Unit) {
         LocalLook provides Look(scene.darkCards, false, false),
         LocalContentColor provides Color.White,
     ) {
-        MaterialTheme(colorScheme = onSky, typography = MaterialTheme.typography, content = content)
+        // A soft shadow under all text on the sky, so white text still reads over bright clouds and snow.
+        MaterialTheme(colorScheme = onSky, typography = MaterialTheme.typography.withShadow(SkyTextShadow), content = content)
     }
 }
+
+private val SkyTextShadow = Shadow(Color.Black.copy(alpha = 0.4f), Offset(0f, 1f), 6f)
+
+/** Every text style with [shadow] (null removes it). */
+private fun Typography.withShadow(shadow: Shadow?) = Typography(
+    displayLarge = displayLarge.copy(shadow = shadow), displayMedium = displayMedium.copy(shadow = shadow),
+    displaySmall = displaySmall.copy(shadow = shadow), headlineLarge = headlineLarge.copy(shadow = shadow),
+    headlineMedium = headlineMedium.copy(shadow = shadow), headlineSmall = headlineSmall.copy(shadow = shadow),
+    titleLarge = titleLarge.copy(shadow = shadow), titleMedium = titleMedium.copy(shadow = shadow),
+    titleSmall = titleSmall.copy(shadow = shadow), bodyLarge = bodyLarge.copy(shadow = shadow),
+    bodyMedium = bodyMedium.copy(shadow = shadow), bodySmall = bodySmall.copy(shadow = shadow),
+    labelLarge = labelLarge.copy(shadow = shadow), labelMedium = labelMedium.copy(shadow = shadow),
+    labelSmall = labelSmall.copy(shadow = shadow),
+)
 
 /** Colors for content inside a frosted card: dark text on light frost, white on dark frost. */
 @Composable
@@ -122,7 +139,8 @@ fun FrostCardColors(frost: Frost, content: @Composable () -> Unit) {
         surfaceVariant = frost.text.copy(alpha = 0.1f),
     )
     CompositionLocalProvider(LocalContentColor provides frost.text, LocalLook provides Look(frost.dark, false, false)) {
-        MaterialTheme(colorScheme = s, typography = MaterialTheme.typography, content = content)
+        // Cards have their own solid-enough background: no text shadow inside them.
+        MaterialTheme(colorScheme = s, typography = MaterialTheme.typography.withShadow(null), content = content)
     }
 }
 

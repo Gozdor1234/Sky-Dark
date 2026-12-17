@@ -292,6 +292,15 @@ private fun NextHour(f: Forecast) {
         // Summary and graph read the same minutes, so the words always match the picture.
         val minutes = remember(f) { precipOutlook(f.minutely, f.hourly, OUTLOOK_MIN) }
         Text(precipSummary(minutes, f.hourly, f.zone), fontSize = 17.sp, fontWeight = FontWeight.Medium)
+        // How much is expected to fall in these 3 hours (from the hourly forecast's amounts).
+        val acc = remember(f) { accumAhead(f, 3) }
+        val parts = buildList {
+            if (acc.hasSnow(f.units)) add("${snowAmount(acc.snow, f.units)} of snow")
+            if (acc.hasRain(f.units)) add("${rainAmount(acc.rain, f.units)} of rain")
+        }
+        if (parts.isNotEmpty()) {
+            Text("About ${parts.joinToString(" and ")} expected", fontSize = 14.sp, color = cs.onSurfaceVariant)
+        }
         if (minutes.size >= 2) {
             PrecipGraph(minutes, Modifier.fillMaxWidth().height(100.dp))
             AxisLabels(listOf("Now", "30min", "1hr", "1.5hr", "2hr", "2.5hr", "3hr"))
@@ -464,9 +473,16 @@ private fun Week(f: Forecast, expanded: Int, onToggle: (Int) -> Unit) {
                         fontWeight = FontWeight.Medium,
                     )
                     SmallIcon(d.icon, 26)
-                    Box(Modifier.width(44.dp), contentAlignment = Alignment.Center) {
+                    // Chance, and under it the expected amount (snow if any, else rain).
+                    Column(Modifier.width(56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         if (!d.prob.isNaN() && d.prob >= 0.2) {
                             Text(pct(d.prob), fontSize = 12.sp, color = SkyColors.rain, fontWeight = FontWeight.SemiBold)
+                        }
+                        val acc = Accum(d.snow.let { if (it.isNaN()) 0.0 else it },
+                            listOf(d.rain, d.ice).filter { !it.isNaN() }.sum())
+                        when {
+                            acc.hasSnow(f.units) -> Text(snowAmount(acc.snow, f.units), fontSize = 11.sp, color = SkyColors.snow, maxLines = 1)
+                            acc.hasRain(f.units) -> Text(rainAmount(acc.rain, f.units), fontSize = 11.sp, color = SkyColors.rain, maxLines = 1)
                         }
                     }
                     RangeBar(d.low, d.high, weekLow, weekHigh, f.units, Modifier.weight(1f))

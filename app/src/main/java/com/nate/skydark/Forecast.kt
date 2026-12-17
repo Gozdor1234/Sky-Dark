@@ -48,6 +48,10 @@ data class Hour(
     val visibility: Double,
     val stormDist: Double,
     val stormBearing: Double,
+    /** Expected over this hour, in inches (US units) or cm: snow, liquid (rain) and ice. */
+    val snow: Double = Double.NaN,
+    val rain: Double = Double.NaN,
+    val ice: Double = Double.NaN,
 )
 
 data class Day(
@@ -65,6 +69,10 @@ data class Day(
     val humidity: Double,
     /** 0 = new, 0.25 = first quarter, 0.5 = full, 0.75 = last quarter. */
     val moonPhase: Double,
+    /** Expected for the day (today: the rest of the day), in inches (US units) or cm. */
+    val snow: Double = Double.NaN,
+    val rain: Double = Double.NaN,
+    val ice: Double = Double.NaN,
 )
 
 data class Alert(
@@ -139,6 +147,9 @@ object PirateWeather {
             visibility = o.num("visibility"),
             stormDist = o.num("nearestStormDistance"),
             stormBearing = o.num("nearestStormBearing"),
+            snow = o.num("snowAccumulation"),
+            rain = o.num("liquidAccumulation"),
+            ice = o.num("iceAccumulation"),
         )
 
         val current = hour(root.optJSONObject("currently") ?: JSONObject())
@@ -161,6 +172,9 @@ object PirateWeather {
                 uv = it.num("uvIndex"),
                 humidity = it.num("humidity"),
                 moonPhase = it.num("moonPhase"),
+                snow = it.num("snowAccumulation"),
+                rain = it.num("liquidAccumulation"),
+                ice = it.num("iceAccumulation"),
             )
         }
         val alerts = root.optJSONArray("alerts").objects().map {
